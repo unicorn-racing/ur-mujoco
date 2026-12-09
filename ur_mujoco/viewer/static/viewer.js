@@ -1,4 +1,4 @@
-// sim-lite live viewer: the scene comes from /scene.json, the cars' state from the WebSocket /ws.
+// ur-mujoco live viewer: the scene comes from /scene.json, the cars' state from the WebSocket /ws.
 // Frame: the simulator's (x, y on the floor, z up, metres).
 import * as THREE from 'three';
 import { OrbitControls } from '/static/vendor/OrbitControls.js';

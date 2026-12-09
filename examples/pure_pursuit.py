@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from sim_lite import RaceEnv
+from ur_mujoco import RaceEnv
 
 
 def pure_pursuit(path: np.ndarray, x: float, y: float, yaw: float, lookahead: float, wheelbase: float = 0.33) -> float:
@@ -46,13 +46,13 @@ def main():
             frames.append(env_frame(env, obs))
     print(f"{a.track}: laps {int(obs['lap_counts'][0])}, time {obs['lap_times'][0]:.2f} s, collision {bool(obs['collisions'][0])}")
     if a.gif:
-        from sim_lite.viz import save_gif
+        from ur_mujoco.viz import save_gif
         save_gif(frames, a.gif, fps=20)
         print("wrote", a.gif)
 
 
 def env_frame(env, obs):
-    from sim_lite.viz import draw_topdown
+    from ur_mujoco.viz import draw_topdown
     return draw_topdown(env, obs)
 
 

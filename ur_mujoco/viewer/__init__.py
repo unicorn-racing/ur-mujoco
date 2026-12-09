@@ -1,7 +1,7 @@
 """Live web viewer: watch a run in any browser (three.js / WebGL, any GPU vendor).
 
-    from sim_lite import RaceEnv
-    from sim_lite.viewer import Viewer
+    from ur_mujoco import RaceEnv
+    from ur_mujoco.viewer import Viewer
     env = RaceEnv("hall_oval_v1", hall=True)
     viewer = Viewer(env)                      # prints http://127.0.0.1:8765
     obs, *_ = env.reset()
@@ -9,12 +9,12 @@
         obs, *_ = env.step(action)
         viewer.update(obs)                    # cheap: keeps the newest state, the browser gets it at ``rate_hz``
 
-Or ``sim-lite view`` (a demo race at real time). One port serves the page, the scene (track, ducts, hall and car
+Or ``ur-mujoco view`` (a demo race at real time). One port serves the page, the scene (track, ducts, hall and car
 meshes) and a WebSocket with the cars' poses, wheel angles and the ego scan. If the env has a camera, the image the
 agent gets (MuJoCo's render, unchanged) is sent too, as JPEG at most at the camera rate, and shown small in a corner,
 so what a person sees (the browser's own drawing) is not mistaken for what the agent sees. The browser does all the drawing, so the
 simulation step does not get slower. It listens on 127.0.0.1 only unless ``host="0.0.0.0"`` is given.
-Needs ``pip install "sim-lite[view]"`` (websockets).
+Needs ``pip install "ur-mujoco[view]"`` (websockets).
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ class Viewer:
         try:
             import websockets  # noqa: F401
         except ImportError as e:
-            raise ImportError('the viewer needs websockets: pip install "sim-lite[view]"') from e
+            raise ImportError('the viewer needs websockets: pip install "ur-mujoco[view]"') from e
         self.env, self.host, self.port, self.rate_hz = env, host, port, rate_hz
         self._scene = json.dumps(scene_of(env)).encode()
         self._state = None
@@ -131,7 +131,7 @@ class Viewer:
         if self._error:
             raise self._error
         if not quiet:
-            print(f"sim-lite viewer: http://{'127.0.0.1' if host in ('127.0.0.1', 'localhost') else host}:{self.port}", flush=True)
+            print(f"ur-mujoco viewer: http://{'127.0.0.1' if host in ('127.0.0.1', 'localhost') else host}:{self.port}", flush=True)
 
     @property
     def url(self) -> str:

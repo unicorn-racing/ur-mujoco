@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from sim_lite import RaceEnv
-from sim_lite.sensors import FRONT
-from sim_lite.world import CAR_REAR_OVERHANG, CAR_WIDTH, Hall, Track
+from ur_mujoco import RaceEnv
+from ur_mujoco.sensors import FRONT
+from ur_mujoco.world import CAR_REAR_OVERHANG, CAR_WIDTH, Hall, Track
 
 OPEN = Track.from_polylines([[(60.0, -60.0), (60.0, 60.0)]], name="open")
 
@@ -49,7 +49,7 @@ def test_car_ahead_size_and_position():
     cols = np.flatnonzero(m.any(axis=0))
     assert cols.size, "the car ahead is not in the image"
     # the widest row is the bottom of the other car's rear face (floor level); its depth along the tilted optical axis
-    from sim_lite.world import BASE_LINK_HEIGHT
+    from ur_mujoco.world import BASE_LINK_HEIGHT
     th = math.radians(FRONT.pitch_deg)
     dx = d - CAR_REAR_OVERHANG - FRONT.mount[0]
     depth = dx * math.cos(th) + (BASE_LINK_HEIGHT + FRONT.mount[2]) * math.sin(th)
@@ -125,7 +125,7 @@ def tiny_car(tmp_path):
 
 
 def test_car_visual_wheels_follow_the_car(tmp_path):
-    from sim_lite.world import CarVisual
+    from ur_mujoco.world import CarVisual
     env = RaceEnv(OPEN, lidar=None, car_visual=CarVisual.load(path=tiny_car(tmp_path)), command_map="calibrated")
     obs, *_ = env.reset(poses=[[0.0, 0.0, 0.0]])
     for _ in range(100):
@@ -137,7 +137,7 @@ def test_car_visual_wheels_follow_the_car(tmp_path):
 
 @needs_gl
 def test_car_meshes_drawn_and_own_front_in_view(tmp_path):
-    from sim_lite.world import CarVisual
+    from ur_mujoco.world import CarVisual
     env = RaceEnv(OPEN, num_agents=2, lidar=None, camera="front", car_visual=CarVisual.load(path=tiny_car(tmp_path)))
     obs, *_ = env.reset(poses=[[0.0, 0.0, 0.0], [2.0, 0.0, 0.0]])
     img = obs["images"][0].astype(int)
@@ -150,7 +150,7 @@ def test_car_meshes_drawn_and_own_front_in_view(tmp_path):
 
 
 def test_front_camera_mount_is_on_the_detection_box():
-    from sim_lite.world import DETECTION_BOX_CENTRE, DETECTION_BOX_SIZE, BASE_LINK_HEIGHT
+    from ur_mujoco.world import DETECTION_BOX_CENTRE, DETECTION_BOX_SIZE, BASE_LINK_HEIGHT
     x, y, z = FRONT.mount
     assert x >= 0.5 * DETECTION_BOX_SIZE[0]                       # in front of the box face, not inside it
     top = DETECTION_BOX_CENTRE[2] + 0.5 * DETECTION_BOX_SIZE[2] - BASE_LINK_HEIGHT

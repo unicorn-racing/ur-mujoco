@@ -10,8 +10,8 @@ import pytest
 pytest.importorskip("websockets")
 from websockets.sync.client import connect  # noqa: E402
 
-from sim_lite import RaceEnv  # noqa: E402
-from sim_lite.viewer import Viewer, scene_of, state_of  # noqa: E402
+from ur_mujoco import RaceEnv  # noqa: E402
+from ur_mujoco.viewer import Viewer, scene_of, state_of  # noqa: E402
 
 import os, sys  # noqa: E402,E401
 sys.path.insert(0, os.path.dirname(__file__))

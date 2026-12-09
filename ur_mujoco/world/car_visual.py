@@ -1,5 +1,5 @@
 """What the car looks like (render only; contacts and lidar use its box): the UNICORN_5 car from sim-assets, converted by
-``tools/convert_car.py`` (decimated, colours from its materials) and installed with ``sim-lite fetch-car``.
+``tools/convert_car.py`` (decimated, colours from its materials) and installed with ``ur-mujoco fetch-car``.
 Front wheels steer with the car's wheel angle; all wheels spin with the wheel speed.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ class CarVisual:
         d = path or os.path.join(assets_root(), name)
         f = os.path.join(d, "car.json")
         if not os.path.isfile(f):
-            raise FileNotFoundError(f"no car files at {d}. Download them once: sim-lite fetch-car  (or make them from "
+            raise FileNotFoundError(f"no car files at {d}. Download them once: ur-mujoco fetch-car  (or make them from "
                                     "sim-assets: pip install -e '.[tools]' && python tools/convert_car.py <sim-assets folder>)")
         with open(f) as fh:
             return cls(name=name, path=os.path.abspath(d), meta=json.load(fh))

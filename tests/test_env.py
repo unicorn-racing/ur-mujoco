@@ -4,8 +4,8 @@ import math
 import numpy as np
 import pytest
 
-from sim_lite import RaceEnv
-from sim_lite.world import CAR_LENGTH, CAR_REAR_OVERHANG, Track
+from ur_mujoco import RaceEnv
+from ur_mujoco.world import CAR_LENGTH, CAR_REAR_OVERHANG, Track
 
 FRONT = CAR_LENGTH - CAR_REAR_OVERHANG                     # car front ahead of base_link
 

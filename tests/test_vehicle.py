@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from sim_lite.vehicle import SingleTrackModel, TIRE_SETS
+from ur_mujoco.vehicle import SingleTrackModel, TIRE_SETS
 
 
 def drive(car, speed, steer, seconds, dt=0.01, s=None):

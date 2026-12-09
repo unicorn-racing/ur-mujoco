@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sim-lite"
+name = "ur-mujoco"
 version = "0.0.5"
 license = {text = "MIT"}
 description = "The UNICORN 1:10 race car on any computer (any GPU vendor or none), with the car model identified on the real car"
@@ -19,13 +19,14 @@ tools = ["usd-core", "fast-simplification"]   # tools/convert_hall.py, convert_c
 view = ["websockets>=13"]
 
 [project.scripts]
-sim-lite = "sim_lite.cli:main"
+ur-mujoco = "ur_mujoco.cli:main"
+sim-lite = "ur_mujoco.cli:main"   # old name, kept for a while
 
 [tool.setuptools.packages.find]
-include = ["sim_lite*"]
+include = ["ur_mujoco*", "sim_lite*"]
 
 [tool.setuptools.package-data]
-sim_lite = ["vehicle/params/*.yaml", "data/tracks/*/*", "data/textures/*", "viewer/static/*", "viewer/static/vendor/*"]
+ur_mujoco = ["vehicle/params/*.yaml", "data/tracks/*/*", "data/textures/*", "viewer/static/*", "viewer/static/vendor/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

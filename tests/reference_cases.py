@@ -1,4 +1,4 @@
-"""Command sequences shared by tools/make_reference.py (sim-isaac model) and tests/test_equivalence.py (sim-lite)."""
+"""Command sequences shared by tools/make_reference.py (sim-isaac model) and tests/test_equivalence.py (ur-mujoco)."""
 from __future__ import annotations
 
 import numpy as np

@@ -1,12 +1,12 @@
-"""Convert the car from sim-assets (USD) into the meshes sim-lite draws (OBJ, decimated) with its wheels as parts.
+"""Convert the car from sim-assets (USD) into the meshes ur-mujoco draws (OBJ, decimated) with its wheels as parts.
 
     pip install -e ".[tools]"      # usd-core, fast-simplification
     python tools/convert_car.py <sim-assets checkout> [--car UNICORN_5] [--triangles 40000] [--out DIR]
 
-Writes ``DIR/car_<car>/`` (default DIR: ``$SIM_LITE_ASSETS`` or ``~/.local/share/sim-lite``):
+Writes ``DIR/car_<car>/`` (default DIR: ``$UR_MUJOCO_ASSETS`` or ``~/.local/share/ur-mujoco``):
 
 * ``meshes/body_<material>.obj``: the chassis and everything on it, merged per material;
-* ``meshes/<fl|fr|rl|rr>_wheel.obj``: each wheel, relative to its centre (so sim-lite can steer and spin it);
+* ``meshes/<fl|fr|rl|rr>_wheel.obj``: each wheel, relative to its centre (so ur-mujoco can steer and spin it);
 * ``car.json``: parts, wheel centres, materials (colour), outline, and where it came from;
 * ``NOTICE``: what is in the folder and under which terms.
 
@@ -15,7 +15,7 @@ permission to redistribute (sim-assets NOTICE.md). By default they are left out 
 here (a box for the NUC and the camera, a cylinder for the Mid-360) with their outline and main colour; ``--third-party``
 keeps the original meshes, for local use only.
 
-Frame: sim-lite's car frame, x forward, y left, z up, origin on the floor under the rear-axle centre (``base_link`` is
+Frame: ur-mujoco's car frame, x forward, y left, z up, origin on the floor under the rear-axle centre (``base_link`` is
 ``WHEEL_RADIUS`` above it). The USD's base_link is moved with sim-isaac's UNICORN_5 constants below. Meshes are welded
 and decimated to about ``--triangles`` in total (the CAD of the NUC, camera and lidar alone has ~500k), colours only.
 """
@@ -39,7 +39,7 @@ WHEELS = ("fl_wheel", "fr_wheel", "rl_wheel", "rr_wheel")
 DETECTION_BOX_USD = "car/devices/detection_box/detection_box.usd"
 DETECTION_BOX_OFFSET = (-0.065, -0.06325, WHEEL_RADIUS + 0.066)
 LOGO_MAX_PX = 1024
-# the front camera's provisional mount (sim-lite sensors/camera.py FRONT): on the box face, 0.24 m above base_link.
+# the front camera's provisional mount (ur-mujoco sensors/camera.py FRONT): on the box face, 0.24 m above base_link.
 # The camera's stand-in is drawn there, its back on the box face; the real camera is moving there (not measured yet).
 CAMERA_MOUNT_X, CAMERA_MOUNT_Z = 0.065, WHEEL_RADIUS + 0.24
 DEVICES = {  # path part -> (name, stand-in shape, credit and terms from sim-assets NOTICE.md)
@@ -74,7 +74,8 @@ def _stand_in(shape: str, lo, hi, n: int = 24):
 
 
 def default_out() -> str:
-    return os.environ.get("SIM_LITE_ASSETS") or os.path.join(os.path.expanduser("~"), ".local", "share", "sim-lite")
+    from ur_mujoco.world.hall import assets_root
+    return assets_root()
 
 
 def _safe(name: str) -> str:
@@ -231,7 +232,7 @@ def convert(assets: str, car: str, out: str, triangles: int = 40000, third_party
             continue
         M = np.asarray(cache.GetLocalToWorldTransform(prim), np.float64)
         wp = (pts @ M[:3, :3] + M[3, :3]) * mpu
-        wp = wp - np.array([REAR_AXLE_X, 0.0, AXLE_Z]) + np.array([0.0, 0.0, WHEEL_RADIUS])   # -> sim-lite car frame
+        wp = wp - np.array([REAR_AXLE_X, 0.0, AXLE_Z]) + np.array([0.0, 0.0, WHEEL_RADIUS])   # -> ur-mujoco car frame
         # material per face: GeomSubsets (family materialBind) override the mesh's own binding
         bind = UsdShade.MaterialBindingAPI(prim)
         face_mat = [bind.ComputeBoundMaterial()[0]] * len(counts)
@@ -324,7 +325,7 @@ def convert(assets: str, car: str, out: str, triangles: int = 40000, third_party
 
 def notice(meta: dict, devices: dict, third_party: bool) -> str:
     src = meta["source"]
-    lines = [f"car_{meta['name'].lower()}: the {meta['name']} car of sim-assets, converted by sim-lite tools/convert_car.py",
+    lines = [f"car_{meta['name'].lower()}: the {meta['name']} car of sim-assets, converted by ur-mujoco tools/convert_car.py",
              f"Source: unicorn-racing/sim-assets {src['commit']}, {src['file']} (sha256 {src['sha256']}).",
              "", "What is here:",
              "- meshes/body_*.obj, meshes/*_wheel_*.obj: the chassis SRC_dw (body, arms, shocks, knuckles, wheels), made by",

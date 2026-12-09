@@ -1,4 +1,4 @@
-"""Command line: ``sim-lite view``, ``sim-lite fetch-hall``, ``sim-lite fetch-car``."""
+"""Command line: ``ur-mujoco view``, ``ur-mujoco fetch-hall``, ``ur-mujoco fetch-car``."""
 from __future__ import annotations
 
 import argparse
@@ -10,14 +10,14 @@ from .assets import CARS, HALLS, fetch_car, fetch_hall
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="sim-lite")
+    ap = argparse.ArgumentParser(prog="ur-mujoco")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    f = sub.add_parser("fetch-hall", help="download the lab hall (checked by sha256) into ~/.local/share/sim-lite")
+    f = sub.add_parser("fetch-hall", help="download the lab hall (checked by sha256) into ~/.local/share/ur-mujoco")
     f.add_argument("name", nargs="?", default="hall_v2", choices=sorted(HALLS))
     f.add_argument("--file", help="use a downloaded archive instead of the GitHub release")
     f.add_argument("--url", help="download from this URL instead of the GitHub release")
-    f.add_argument("--dest", help="folder to unpack into (default $SIM_LITE_ASSETS or ~/.local/share/sim-lite)")
-    c = sub.add_parser("fetch-car", help="download the car's meshes (checked by sha256) into ~/.local/share/sim-lite")
+    f.add_argument("--dest", help="folder to unpack into (default $UR_MUJOCO_ASSETS or ~/.local/share/ur-mujoco)")
+    c = sub.add_parser("fetch-car", help="download the car's meshes (checked by sha256) into ~/.local/share/ur-mujoco")
     c.add_argument("name", nargs="?", default="car_unicorn_5", choices=sorted(CARS))
     c.add_argument("--file"); c.add_argument("--url"); c.add_argument("--dest")
     v = sub.add_parser("view", help="a demo race at real time, shown live in the browser (three.js)")

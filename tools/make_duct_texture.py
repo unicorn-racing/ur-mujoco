@@ -2,7 +2,7 @@
 
     python tools/make_duct_texture.py <sim-isaac>/unicorn_sim/worlds/duct/textures/weave_normal.png
 
-Writes ``sim_lite/data/textures/duct_weave.png``: grey shading of the weave (the normal map lit from above-left),
+Writes ``ur_mujoco/data/textures/duct_weave.png``: grey shading of the weave (the normal map lit from above-left),
 multiplied in MuJoCo by the fabric colour (0.78, 0.60, 0.05).
 """
 import sys
@@ -16,5 +16,5 @@ light = np.array([-0.4, 0.4, 0.82]); light /= np.linalg.norm(light)
 shade = np.clip(n @ light, 0.0, 1.0)
 shade = 0.55 + 0.45 * (shade - shade.min()) / (np.ptp(shade) + 1e-9)
 img = Image.fromarray((255 * shade).astype(np.uint8)).convert("RGB").resize((256, 256), Image.LANCZOS)
-img.save("sim_lite/data/textures/duct_weave.png", optimize=True)
-print("sim_lite/data/textures/duct_weave.png", img.size)
+img.save("ur_mujoco/data/textures/duct_weave.png", optimize=True)
+print("ur_mujoco/data/textures/duct_weave.png", img.size)

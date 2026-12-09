@@ -1,7 +1,7 @@
 """MuJoCo model of a track with cars: walls, floor, and one box per car.
 
 MuJoCo is used for geometry only: ray casting (lidar), contacts (walls, other cars) and, later, rendering. The cars are
-moved by the single-track model; each car body has a free joint whose pose sim-lite writes before every query, and
+moved by the single-track model; each car body has a free joint whose pose ur-mujoco writes before every query, and
 MuJoCo never integrates anything.
 
 Geom groups: 0 walls, 1 car boxes, 2 hall, 3 floor, 4 looks only (duct tubes, car meshes), 5 duct capsules. Rays see
@@ -38,16 +38,16 @@ def _f(v: float) -> str:
 def build_mjcf(track: Track, num_cars: int = 1, hall=None, camera=None, car_visual=None) -> str:
     """MJCF xml of the track and ``num_cars`` cars (bodies ``car0``, ``car1``, ...).
 
-    ``hall``: a :class:`~sim_lite.world.hall.Hall` to put around the track; ``camera``: a
-    :class:`~sim_lite.sensors.CameraSpec` to mount on every car (cameras ``car0_cam``, ...); ``car_visual``: a
-    :class:`~sim_lite.world.car_visual.CarVisual` to draw the cars with. Every car also has a chase camera ``car<k>_chase``.
+    ``hall``: a :class:`~ur_mujoco.world.hall.Hall` to put around the track; ``camera``: a
+    :class:`~ur_mujoco.sensors.CameraSpec` to mount on every car (cameras ``car0_cam``, ...); ``car_visual``: a
+    :class:`~ur_mujoco.world.car_visual.CarVisual` to draw the cars with. Every car also has a chase camera ``car<k>_chase``.
     """
     from .duct_visual import mjcf as duct_mjcf
     import os
     duct_assets, duct_body = duct_mjcf(track.duct_runs, track.duct_diameter) if track.duct_runs else ([], [])
     weave = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "textures", "duct_weave.png")
     duct_assets = [a.replace("{weave}", weave) for a in duct_assets]
-    lines = ['<mujoco model="sim-lite">',
+    lines = ['<mujoco model="ur-mujoco">',
              '  <compiler angle="radian"/>',
              '  <option gravity="0 0 0"/>',
              '  <visual>',

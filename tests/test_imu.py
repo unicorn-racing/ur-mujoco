@@ -2,9 +2,9 @@
 import numpy as np
 import pytest
 
-from sim_lite import RaceEnv
-from sim_lite.sensors.imu_noise import REAL_IMU_CV7
-from sim_lite.world import Track
+from ur_mujoco import RaceEnv
+from ur_mujoco.sensors.imu_noise import REAL_IMU_CV7
+from ur_mujoco.world import Track
 
 OPEN = Track.from_polylines([[(80.0, -80.0), (80.0, 80.0)]], name="open")
 
