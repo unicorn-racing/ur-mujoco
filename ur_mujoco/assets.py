@@ -1,8 +1,8 @@
 """Download files that are too big for this repository (the lab hall, the car's meshes) from the GitHub releases.
 
-    sim-lite fetch-hall                  # -> ~/.local/share/sim-lite/hall_v2 (or $SIM_LITE_ASSETS/hall_v2)
-    sim-lite fetch-car                   # -> ~/.local/share/sim-lite/car_unicorn_5
-    sim-lite fetch-hall --file FILE      # from a downloaded archive instead
+    ur-mujoco fetch-hall                  # -> ~/.local/share/ur-mujoco/hall_v2 (or $UR_MUJOCO_ASSETS/hall_v2)
+    ur-mujoco fetch-car                   # -> ~/.local/share/ur-mujoco/car_unicorn_5
+    ur-mujoco fetch-hall --file FILE      # from a downloaded archive instead
 
 The archive is checked against the sha256 pinned below before anything is unpacked. ``tools/pack_hall.py`` makes the
 archive from the output of ``tools/convert_hall.py`` / ``tools/convert_car.py`` (which need usd-core and sim-assets;
@@ -19,7 +19,7 @@ import urllib.request
 
 from .world.hall import assets_root
 
-RELEASES = "https://github.com/unicorn-racing/sim-lite/releases/download"
+RELEASES = "https://github.com/unicorn-racing/ur-mujoco/releases/download"
 HALLS = {
     "hall_v2": {
         "tag": "assets-hall_v2-2",

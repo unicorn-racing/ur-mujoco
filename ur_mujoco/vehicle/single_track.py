@@ -3,7 +3,7 @@
 Ported unchanged (same equations, same discretisation) from sim-isaac `unicorn_sim/sim/single_track_model.py`
 (commit 572782c, unchanged at c2caa53). `tests/test_equivalence.py` checks that both give the same trajectories to 1e-9.
 
-    from sim_lite.vehicle import SingleTrackModel
+    from ur_mujoco.vehicle import SingleTrackModel
     car = SingleTrackModel(condition="normal")              # bundled params/vehicle_params_v2.yaml
     s = car.init_state()                                    # at rest
     for k in range(1000):

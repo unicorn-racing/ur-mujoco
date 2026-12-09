@@ -1,7 +1,7 @@
 """Camera on the car, rendered by MuJoCo (OpenGL).
 
 Rendering needs an OpenGL context: on a Linux machine without a display set ``MUJOCO_GL=egl`` (GPU) or ``MUJOCO_GL=osmesa``
-(software) before importing mujoco or sim_lite; on macOS and on a desktop the default works.
+(software) before importing mujoco or ur_mujoco; on macOS and on a desktop the default works.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ FRONT = CameraSpec("front")
 """The car's front camera: 640 x 480, 25 Hz, focal length 5 mm on a 20.955 mm horizontal aperture (about 129 deg
 horizontal, 115 deg vertical field of view; sim-isaac UNICORN_5's lens). **Mount: provisional** - the real camera is
 moving onto the front face of the detection box, looking forward and down so the car's own front and front wheels are in
-the image. Until it is measured on the car, sim-lite uses the place racing-isaac-sim chose in Isaac (2026-11-29):
+the image. Until it is measured on the car, ur-mujoco uses the place racing-isaac-sim chose in Isaac (2026-11-29):
 (0.066, 0, 0.24) m from base_link (on the box face, 2.6 cm below its top), 10 deg down. Replace with the measured mount."""
 
 CAMERAS = {"front": FRONT}

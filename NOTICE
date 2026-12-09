@@ -1,38 +1,38 @@
-sim-lite
+ur-mujoco
 Copyright (c) 2026 UNICORN Racing (HMCLab, UNIST). MIT License (see LICENSE).
 
 Files taken from other UNICORN Racing repositories (MIT):
 
-- sim_lite/vehicle/single_track.py
+- ur_mujoco/vehicle/single_track.py
     from sim-isaac, unicorn_sim/sim/single_track_model.py, commit 572782c (unchanged at c2caa53)
     https://github.com/unicorn-racing/sim-isaac
     The physics is unchanged (tests/test_equivalence.py); the docstring and the default params file differ.
-- sim_lite/vehicle/params/vehicle_params_v2.yaml
+- ur_mujoco/vehicle/params/vehicle_params_v2.yaml
     from sim-isaac, unicorn_sim/params/vehicle_params_v2.yaml, commit 572782c (unchanged at c2caa53)
     (sha256 143a47792031aed40e39098c7f954011c96d7f93c6afa7b34d9fd63096c4a084).
     The parameters were identified on the real car with the sysid tools in sim2real
     (https://github.com/unicorn-racing/sim2real).
-- sim_lite/sensors/imu_noise.py
+- ur_mujoco/sensors/imu_noise.py
     from sim-isaac, unicorn_sim/sim/imu_noise.py, commit 572782c (unchanged at c2caa53); only the module docstring
     differs. The noise values were measured on the real car's IMU.
-- sim_lite/data/tracks/hall_oval_v1/hall_oval_v1.track.json, hall_oval_v1.yaml
+- ur_mujoco/data/tracks/hall_oval_v1/hall_oval_v1.track.json, hall_oval_v1.yaml
     from sim-isaac, unicorn_sim/worlds/duct/layouts/, commit c2caa53, unchanged (the yaml places the track in hall_v2).
-- sim_lite/data/tracks/f/f.png, f.yaml
+- ur_mujoco/data/tracks/f/f.png, f.yaml
     from ur-racestack (https://github.com/unicorn-racing/ur-racestack), stack/stack_master/maps/f/, unchanged.
-- sim_lite/data/tracks/f/f_centerline.csv
+- ur_mujoco/data/tracks/f/f_centerline.csv
     the centre line (x, y, widths) of ur-racestack stack/stack_master/maps/f/global_waypoints.json
     (centerline_waypoints), rounded to 0.1 mm.
-- Hokuyo settings (sim_lite/sensors/lidar.py) follow sim-isaac docs/STACK_CONTRACT.md; GL-5 settings follow the
+- Hokuyo settings (ur_mujoco/sensors/lidar.py) follow sim-isaac docs/STACK_CONTRACT.md; GL-5 settings follow the
   car's soslab_gl5_driver (unicorn-racing/SOSLAB_SDK).
 - The lab hall is not in this repository: tools/convert_hall.py makes it on your computer from sim-assets
   (https://github.com/unicorn-racing/sim-assets, hall_v2/hall_v2_flat.usda and its textures; see its PROVENANCE.md and
   NOTICE.md). hall.json records the sim-assets commit and the USD file's sha256.
-- Camera settings (sim_lite/sensors/camera.py) follow sim-isaac unicorn_sim/vehicles/UNICORN_5.py (640 x 480, 25 Hz,
+- Camera settings (ur_mujoco/sensors/camera.py) follow sim-isaac unicorn_sim/vehicles/UNICORN_5.py (640 x 480, 25 Hz,
   focal length 5 mm, horizontal aperture 20.955 mm, mount (0.316, 0, 0.051)); the near plane is 0.01 m here.
-- sim_lite/world/duct_visual.py
+- ur_mujoco/world/duct_visual.py
     the duct tube and hoop meshes ported from sim-isaac unicorn_sim/worlds/duct/geometry.py (tube_mesh, rib_mesh,
     commit c2caa53), with per-vertex texture coordinates; duct colours from sim-isaac's duct (after the lab's duct_sim).
-- sim_lite/data/textures/duct_weave.png
+- ur_mujoco/data/textures/duct_weave.png
     shading made by tools/make_duct_texture.py from sim-isaac unicorn_sim/worlds/duct/textures/weave_normal.png.
 - The car's meshes are not in this repository: tools/convert_car.py makes them from sim-assets
   car/vehicles/UNICORN/UNICORN_5.usd, released as sim-lite-car_unicorn_5-1.tar.gz with its own NOTICE inside. It holds
@@ -40,6 +40,6 @@ Files taken from other UNICORN Racing repositories (MIT):
   convert_car.py for the camera (SENSING) and ASUS NUC 14 Pro (the Livox Mid-360 is not drawn): their CAD in sim-assets has no confirmed permission to redistribute (sim-assets
   NOTICE.md), so the release does not contain it (convert_car.py --third-party keeps it, for local use only).
   Frame constants from sim-isaac unicorn_sim/vehicles/UNICORN_5.py.
-- sim_lite/viewer/static/vendor/three.module.min.js, OrbitControls.js, OBJLoader.js
+- ur_mujoco/viewer/static/vendor/three.module.min.js, OrbitControls.js, OBJLoader.js
     three.js r170 (https://github.com/mrdoob/three.js, npm package three@0.170.0), MIT License, Copyright 2010-2024
-    three.js authors; unchanged. The license is in sim_lite/viewer/static/vendor/LICENSE.three.
+    three.js authors; unchanged. The license is in ur_mujoco/viewer/static/vendor/LICENSE.three.

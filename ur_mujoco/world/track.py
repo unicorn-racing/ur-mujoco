@@ -12,7 +12,7 @@ Loaders:
   rectangles, so the walls cover exactly the occupied cells.
 * :meth:`Track.from_duct_layout` - a duct ``track.json`` (``runs`` = duct axes, optional ``centerline``), as in sim-isaac.
 * :meth:`Track.from_polylines` - walls along polylines with a thickness.
-* :func:`builtin` - the tracks shipped with sim-lite (``"f"``, ``"hall_oval_v1"``).
+* :func:`builtin` - the tracks shipped with ur-mujoco (``"f"``, ``"hall_oval_v1"``).
 """
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ class Track:
         return (float(p[:, 0].min() - margin), float(p[:, 1].min() - margin), float(p[:, 0].max() + margin), float(p[:, 1].max() + margin))
 
 def builtin(name: str) -> Track:
-    """Tracks shipped with sim-lite: ``"f"`` (the racing stack's map f) and ``"hall_oval_v1"`` (duct oval)."""
+    """Tracks shipped with ur-mujoco: ``"f"`` (the racing stack's map f) and ``"hall_oval_v1"`` (duct oval)."""
     if name == "f":
         t = Track.from_map_yaml(os.path.join(DATA_DIR, "f", "f.yaml"))
         t.centerline = np.loadtxt(os.path.join(DATA_DIR, "f", "f_centerline.csv"), delimiter=",")[:, :2]

@@ -2,9 +2,9 @@
 
     python tools/pack_hall.py [--hall hall_v2] [--src DIR] [--version 1] [--out dist]
 
-Writes ``<out>/sim-lite-<hall>-<version>.tar.gz`` and ``.sha256``. The archive is reproducible: files in sorted order,
+Writes ``<out>/ur-mujoco-<hall>-<version>.tar.gz`` and ``.sha256``. The archive is reproducible: files in sorted order,
 mtime 0, owner 0, gzip header without a time stamp, so the same input gives the same sha256. Put that sha256 into
-``sim_lite/assets.py`` (``HALLS``) and upload the archive to the release tag named there.
+``ur_mujoco/assets.py`` (``HALLS``) and upload the archive to the release tag named there.
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ import sys
 import tarfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from sim_lite.assets import sha256_of  # noqa: E402
-from sim_lite.world.hall import assets_root  # noqa: E402
+from ur_mujoco.assets import sha256_of  # noqa: E402
+from ur_mujoco.world.hall import assets_root  # noqa: E402
 
 
 def pack(src_root: str, hall: str, version: str, out: str) -> tuple[str, str]:
@@ -24,7 +24,7 @@ def pack(src_root: str, hall: str, version: str, out: str) -> tuple[str, str]:
     if not any(os.path.isfile(os.path.join(src, m)) for m in ("hall.json", "car.json")):
         raise FileNotFoundError(f"{src}: no hall.json or car.json; run tools/convert_hall.py or convert_car.py first")
     os.makedirs(out, exist_ok=True)
-    path = os.path.join(out, f"sim-lite-{hall}-{version}.tar.gz")
+    path = os.path.join(out, f"ur-mujoco-{hall}-{version}.tar.gz")
     entries = []
     for d, dirs, files in os.walk(src):
         dirs.sort()

@@ -4,9 +4,9 @@ import math
 import numpy as np
 import pytest
 
-from sim_lite import RaceEnv
-from sim_lite.sensors import GL5, HOKUYO
-from sim_lite.world import CAR_REAR_OVERHANG, Track
+from ur_mujoco import RaceEnv
+from ur_mujoco.sensors import GL5, HOKUYO
+from ur_mujoco.world import CAR_REAR_OVERHANG, Track
 
 HALF = 5.0     # square room, inner faces at +-HALF
 TH = 0.1
@@ -53,7 +53,7 @@ def test_sees_other_car_not_itself():
     r0 = obs["scans"][0]
     mid = HOKUYO.beams // 2
     # ego laser at -2 + 0.27 m, 0.18 m up: it meets the other car's detection box (its rear face 0.065 m behind the axle)
-    from sim_lite.world import DETECTION_BOX_SIZE
+    from ur_mujoco.world import DETECTION_BOX_SIZE
     assert r0[mid] == pytest.approx((0.0 - 0.5 * DETECTION_BOX_SIZE[0]) - (-2.0 + HOKUYO.mount[0]), abs=1e-6)
     assert np.min(obs["scans"][1]) > 0.3                     # no beam hits its own body
 
@@ -94,7 +94,7 @@ def test_gl5_sees_10_m_hokuyo_farther():
 
 
 def test_laser_height_is_base_link_plus_mount():
-    from sim_lite.world import BASE_LINK_HEIGHT
+    from ur_mujoco.world import BASE_LINK_HEIGHT
     h = BASE_LINK_HEIGHT + HOKUYO.mount[2]                      # 0.1795 m above the floor
     for wall_h, seen in ((h - 0.01, False), (h + 0.01, True)):
         t = Track.from_polylines([[(3.0, -1.0), (3.0, 1.0)]], thickness=0.1, wall_height=wall_h, name="low wall")
@@ -105,7 +105,7 @@ def test_laser_height_is_base_link_plus_mount():
 
 def test_detection_box_meets_the_roboracer_rule_and_is_seen():
     """Every horizontal slice 10-30 cm above the floor holds at least 12 x 12 cm of the car; a lidar sees it up there."""
-    from sim_lite.world import CAR_HEIGHT, CAR_WIDTH, DETECTION_BOX_CENTRE, DETECTION_BOX_SIZE
+    from ur_mujoco.world import CAR_HEIGHT, CAR_WIDTH, DETECTION_BOX_CENTRE, DETECTION_BOX_SIZE
     lo = DETECTION_BOX_CENTRE[2] - 0.5 * DETECTION_BOX_SIZE[2]
     hi = DETECTION_BOX_CENTRE[2] + 0.5 * DETECTION_BOX_SIZE[2]
     for z in np.linspace(0.10, 0.30, 41):

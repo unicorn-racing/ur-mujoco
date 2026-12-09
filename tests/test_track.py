@@ -6,8 +6,8 @@ import pytest
 import yaml
 from PIL import Image
 
-from sim_lite.world import Track, build_mjcf, builtin
-from sim_lite.world.track import occupied_rectangles
+from ur_mujoco.world import Track, build_mjcf, builtin
+from ur_mujoco.world.track import occupied_rectangles
 
 
 def test_rectangles_cover_grid_exactly():
@@ -63,7 +63,7 @@ def test_duct_track_lane_width():
 
 @pytest.mark.parametrize("clockwise", [False, True])
 def test_duct_tube_faces_outwards_and_bulges_a_little(clockwise):
-    from sim_lite.world.duct_visual import hoops, tube
+    from ur_mujoco.world.duct_visual import hoops, tube
     pts = np.array([[0.0, 0.0], [5.0, 0.0], [5.0, 5.0], [0.0, 5.0]])
     if clockwise:
         pts = pts[::-1]

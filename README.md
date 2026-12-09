@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-<h1 align="center">sim-lite</h1>
+<h1 align="center">UR-Mujoco</h1>
 
 <p align="center"><b>The UNICORN race car on any computer: CPU, no NVIDIA, the same car model and sensors as <a href="https://github.com/unicorn-racing/sim-isaac">sim-isaac</a></b></p>
 
@@ -17,25 +17,27 @@
 </p>
 <!-- ur-header:end -->
 
-**In development.** A light version of [sim-isaac](https://github.com/unicorn-racing/sim-isaac): the same car model
+**In development.** (Renamed from sim-lite on 2026-12-09: `import sim_lite`, the `sim-lite` command and
+`SIM_LITE_ASSETS` still work for now; an existing `~/.local/share/sim-lite` is used if there is no `~/.local/share/ur-mujoco`.)
+ A light version of [sim-isaac](https://github.com/unicorn-racing/sim-isaac): the same car model
 and sensors on any computer (CPU, Linux and macOS), with the interface of f1tenth_gym. Plain Python: no ROS.
 
 <p align="center"><img src="docs/oval_lap.gif" width="300" alt="one lap of the duct oval at 3.5 m/s, scan in red"></p>
 
 | Part | Status |
 |---|---|
-| Car model (`sim_lite.vehicle`) | done: same trajectories as sim-isaac to 1e-9 (`tests/test_equivalence.py`) |
-| Tracks: map_server maps, duct tracks, polylines -> MuJoCo walls (`sim_lite.world`) | done |
+| Car model (`ur_mujoco.vehicle`) | done: same trajectories as sim-isaac to 1e-9 (`tests/test_equivalence.py`) |
+| Tracks: map_server maps, duct tracks, polylines -> MuJoCo walls (`ur_mujoco.world`) | done |
 | 2D lidar (Hokuyo, GL-5), chassis IMU (with the real IMU's noise), wheel speed | done |
 | `RaceEnv` (`reset` / `step`, f1tenth_gym style), wall and car contacts, laps | done |
 | Camera (MuJoCo render) and the lab hall (from sim-assets) | done |
 | Looks: the real car's meshes (wheels steer and spin), duct tubes with hoops, brighter light, chase view | done |
-| Live web viewer (`sim-lite view`: three.js / WebGL in any browser, any GPU vendor) | done |
+| Live web viewer (`ur-mujoco view`: three.js / WebGL in any browser, any GPU vendor) | done |
 
 ## Install
 
 ```bash
-git clone https://github.com/unicorn-racing/sim-lite.git && cd sim-lite
+git clone https://github.com/unicorn-racing/ur-mujoco.git && cd ur-mujoco
 pip install -e ".[test,viz]"   # numpy, pyyaml, mujoco, pillow, scipy (+ pytest, matplotlib)
 pytest                         # about 10 s
 python examples/pure_pursuit.py --track hall_oval_v1 --speed 3.5 --gif lap.gif
@@ -45,7 +47,7 @@ python examples/pure_pursuit.py --track hall_oval_v1 --speed 3.5 --gif lap.gif
 
 ```python
 import numpy as np
-from sim_lite import RaceEnv
+from ur_mujoco import RaceEnv
 
 env = RaceEnv("f", num_agents=1, timestep=0.01, tires="normal", lidar="hokuyo")   # or "hall_oval_v1", a Track
 obs, step_reward, done, info = env.reset()                                       # or reset(poses=[[x, y, theta]])
@@ -78,33 +80,33 @@ about 0.75 ms on the duct oval and about 1.6 ms on map f (616 wall boxes).
 
 ## Watch it live in a browser
 
-<p align="center"><img src="docs/viewer.jpg" width="720" alt="sim-lite viewer in a browser: chase view of the car on the duct oval in the lab hall, the GL-5 scan in red"></p>
+<p align="center"><img src="docs/viewer.jpg" width="720" alt="ur-mujoco viewer in a browser: chase view of the car on the duct oval in the lab hall, the GL-5 scan in red"></p>
 
 ```bash
 pip install -e ".[view]"           # websockets; three.js is in the repo (no npm, no internet needed)
-sim-lite fetch-hall && sim-lite fetch-car
-sim-lite view                      # a demo race at real time -> open http://127.0.0.1:8765 (next free port if taken)
+ur-mujoco fetch-hall && ur-mujoco fetch-car
+ur-mujoco view                      # a demo race at real time -> open http://127.0.0.1:8765 (next free port if taken)
 ```
 
 - The browser draws everything (three.js, WebGL: NVIDIA, AMD, Intel, Apple), with soft shadows and lit materials, so the
   simulation step does not get slower. Keys: `1` chase, `2` orbit (drag, scroll), `3` top, `[` `]` other car.
-- With a camera (`sim-lite view` turns it on; `--no-camera` turns it off) the image the agent gets, MuJoCo's render as it
+- With a camera (`ur-mujoco view` turns it on; `--no-camera` turns it off) the image the agent gets, MuJoCo's render as it
   is, is shown small in the top right corner (JPEG, at most at the camera rate), so the browser's nicer drawing is not
   mistaken for what the agent sees.
 - In your own loop: `viewer = Viewer(env)` once, then `viewer.update(obs)` after each `env.step` (cheap; the browser gets
   the newest state 30 times a second).
 - It listens on 127.0.0.1 only. `--host 0.0.0.0` (or `Viewer(env, host="0.0.0.0")`) opens it to other computers on the
   network: anyone who can reach the port can watch.
-- `sim-lite view --track f --cars 3 --speeds 3,2.5,2 --lidar hokuyo --no-hall` and so on; `--rate 2` runs at twice real time.
+- `ur-mujoco view --track f --cars 3 --speeds 3,2.5,2 --lidar hokuyo --no-hall` and so on; `--rate 2` runs at twice real time.
 
 ## Camera and the lab hall
 
 <p align="center"><img src="docs/camera_views.png" width="720" alt="front camera: in the lab hall behind another car on the duct oval (left), on map f (right)"></p>
 
 ```bash
-sim-lite fetch-hall                                          # once: the hall, about 2 MB from the GitHub release
-sim-lite fetch-car                                           # once: the car's meshes, 0.7 MB
-                                                             # both sha256-checked, into ~/.local/share/sim-lite (or $SIM_LITE_ASSETS)
+ur-mujoco fetch-hall                                          # once: the hall, about 2 MB from the GitHub release
+ur-mujoco fetch-car                                           # once: the car's meshes, 0.7 MB
+                                                             # both sha256-checked, into ~/.local/share/ur-mujoco (or $UR_MUJOCO_ASSETS)
 ```
 
 To make the hall and the car yourself from sim-assets instead: `pip install -e ".[tools]"` (usd-core, fast-simplification),
@@ -118,11 +120,11 @@ obs["images"][0]                                             # (480, 640, 3) uin
 ```
 
 - Rendering needs OpenGL from any GPU vendor (or none). macOS and a Linux desktop work as they are. On Linux without a display set `MUJOCO_GL=egl`
-  before importing sim_lite: EGL works with NVIDIA and with Mesa drivers (AMD, Intel). `MUJOCO_GL=osmesa` renders on the
+  before importing ur_mujoco: EGL works with NVIDIA and with Mesa drivers (AMD, Intel). `MUJOCO_GL=osmesa` renders on the
   CPU without a GPU but needs the OSMesa library (`sudo apt install libosmesa6`; not tested here).
 - The camera works on any track; the hall is optional. The lidar sees the hall too (walls, curtains, objects).
 - Cars are drawn with the real car's meshes (UNICORN_5 from sim-assets, the SRC_dw chassis decimated to ~41k triangles;
-  the camera and NUC as plain stand-ins, no Mid-360, see NOTICE; front wheels steer, all wheels spin) when `sim-lite fetch-car` has been run, else as boxes (`car_visual=False` forces boxes). Contacts and
+  the camera and NUC as plain stand-ins, no Mid-360, see NOTICE; front wheels steer, all wheels spin) when `ur-mujoco fetch-car` has been run, else as boxes (`car_visual=False` forces boxes). Contacts and
   the lidar always use the box. The camera's own car is hidden in its image.
 - Every car carries the RoboRacer **detection box** over its rear axle (130 x 126.5 x 205 mm, 0.12-0.32 m above the
   floor; sim-assets `car/devices/detection_box`, drawn as a closed white box with the team logo on its front). It is part of the car for contacts and other cars' lidars:
@@ -142,7 +144,7 @@ obs["images"][0]                                             # (480, 640, 3) uin
 ## The car
 
 ```python
-from sim_lite.vehicle import SingleTrackModel
+from ur_mujoco.vehicle import SingleTrackModel
 
 car = SingleTrackModel(condition="normal")      # tire set: "normal" (grip), "slick", "taped" (most slippery)
 s = car.init_state()                            # at rest; init_state(n=64) for 64 cars in parallel
@@ -153,14 +155,14 @@ print(s["x"], s["y"], s["yaw"], s["vx"], s["vy"], s["r"])
 
 - Single-track body with Pacejka tires per axle (combined slip, load transfer), the steering servo (about 55 ms delay
   and 10 ms lag) and the VESC speed controller and drivetrain, identified on the real car (SRX_R_1) from 40 runs on three
-  tire sets (peak friction about 1.3, 0.6 and 0.4). Parameters: `sim_lite/vehicle/params/vehicle_params_v2.yaml`.
+  tire sets (peak friction about 1.3, 0.6 and 0.4). Parameters: `ur_mujoco/vehicle/params/vehicle_params_v2.yaml`.
 
 ## Where it comes from
 
 The car model, its parameters and the IMU noise model are copied unchanged from sim-isaac (commit `572782c`, unchanged at
 `c2caa53`); the tracks come from sim-isaac and ur-racestack. Sources and commits are listed in `NOTICE`.
 `tools/make_reference.py` runs the sim-isaac car model on the command sequences of `tests/reference_cases.py` and stores
-the result in `tests/data/reference_sim_isaac.npz`; `tests/test_equivalence.py` checks sim-lite against it (the difference
+the result in `tests/data/reference_sim_isaac.npz`; `tests/test_equivalence.py` checks ur-mujoco against it (the difference
 is exactly 0; a 1e-9 relative change in one tire coefficient already fails the test). The other tests compute their
 expected values (room geometry, centripetal acceleration) instead of storing reference data.
 

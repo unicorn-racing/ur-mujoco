@@ -1,11 +1,11 @@
 """``RaceEnv``: the UNICORN car on a track, with the interface of f1tenth_gym (old gym API, 4 return values).
 
-    from sim_lite import RaceEnv
+    from ur_mujoco import RaceEnv
     env = RaceEnv("f", num_agents=1, timestep=0.01)
     obs, step_reward, done, info = env.reset(poses=np.array([[x, y, theta]]))
     obs, step_reward, done, info = env.step(np.array([[steer, speed]]))
 
-* The car is the single-track model identified on the real car (:mod:`sim_lite.vehicle`), stepped every ``physics_dt``
+* The car is the single-track model identified on the real car (:mod:`ur_mujoco.vehicle`), stepped every ``physics_dt``
   (10 ms, the step it was fitted with). ``timestep`` is a multiple of it. Actions are Ackermann commands
   ``[steering angle [rad], speed [m/s]]`` that the car's low-level stack turns into servo and motor commands; the servo
   delay and the speed controller are part of the model. ``command_map="vesc_yaml"`` (default) converts them with the
@@ -23,7 +23,7 @@
 * ``camera="front"`` adds ``images`` (num_agents, height, width, 3) and ``image_time``, rendered at the camera rate
   (needs OpenGL; ``MUJOCO_GL=egl`` on Linux without a display). ``hall=True`` puts the lab hall around a track that
   knows its place in it (``hall_oval_v1``); the hall files come from ``tools/convert_hall.py``. The lidar sees the hall.
-* Synchronous: nothing happens between calls. sim-lite never measures wall-clock time.
+* Synchronous: nothing happens between calls. ur-mujoco never measures wall-clock time.
 """
 from __future__ import annotations
 
@@ -232,7 +232,7 @@ class RaceEnv:
                 self._close_renderer = weakref.finalize(self, self._renderer.close)
             except Exception as e:                       # no OpenGL context
                 raise RuntimeError("cannot render: on Linux without a display set MUJOCO_GL=egl (or osmesa) "
-                                   f"before importing sim_lite ({e})") from e
+                                   f"before importing ur_mujoco ({e})") from e
             self._scene_opt = mujoco.MjvOption()
             self._scene_opt.geomgroup[3] = 1                # the floor (rays skip it, the camera shows it)
             if self.car_visual is not None:                 # draw the car meshes instead of the boxes

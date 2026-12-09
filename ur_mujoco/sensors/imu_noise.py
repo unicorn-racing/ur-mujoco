@@ -1,7 +1,7 @@
 """Noise of the simulated chassis IMU like the real car's MicroStrain CV7 (``/imu/data``), 2026-11-16.
 
 Copied unchanged from sim-isaac ``unicorn_sim/sim/imu_noise.py`` (commit 572782c, unchanged at c2caa53) except this paragraph.
-sim-lite drives the single-track model, so it adds the full real vibration level (``dynamics != "physx"``).
+ur-mujoco drives the single-track model, so it adds the full real vibration level (``dynamics != "physx"``).
 
 The model (:class:`ImuNoise`), per car and axis (gyro x y z, accelerometer x y z, in the IMU frame):
 

@@ -1,10 +1,10 @@
-"""sim-lite's car model gives the same trajectories as sim-isaac's numpy model (reference made by tools/make_reference.py)."""
+"""ur-mujoco's car model gives the same trajectories as sim-isaac's numpy model (reference made by tools/make_reference.py)."""
 import os
 
 import numpy as np
 import pytest
 
-from sim_lite.vehicle import SingleTrackModel
+from ur_mujoco.vehicle import SingleTrackModel
 from tests.reference_cases import cases, rollout
 
 REF = os.path.join(os.path.dirname(__file__), "data", "reference_sim_isaac.npz")

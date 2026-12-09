@@ -1,9 +1,9 @@
-"""Convert a hall from sim-assets (USD) into the files sim-lite renders and ray-casts (OBJ meshes + PNG textures).
+"""Convert a hall from sim-assets (USD) into the files ur-mujoco renders and ray-casts (OBJ meshes + PNG textures).
 
     pip install usd-core
     python tools/convert_hall.py <sim-assets checkout or unpacked archive> [--hall hall_v2] [--out DIR]
 
-Writes ``DIR/<hall>/`` (default DIR: ``$SIM_LITE_ASSETS`` or ``~/.local/share/sim-lite``):
+Writes ``DIR/<hall>/`` (default DIR: ``$UR_MUJOCO_ASSETS`` or ``~/.local/share/ur-mujoco``):
 
 * ``meshes/<material>.obj``: every visible mesh of that material, in the hall floor frame F (z up, metres), triangles with
   their UVs (corners not shared, so faceVarying UVs survive);
@@ -27,7 +27,8 @@ import numpy as np
 
 
 def default_out() -> str:
-    return os.environ.get("SIM_LITE_ASSETS") or os.path.join(os.path.expanduser("~"), ".local", "share", "sim-lite")
+    from ur_mujoco.world.hall import assets_root
+    return assets_root()
 
 
 def _safe(name: str) -> str:
