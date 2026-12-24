@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRX racing viewer</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f141b; color: #e6e9ee; font: 13px system-ui, sans-serif; }
+  #view { position: absolute; inset: 0 310px 0 0; }
+  canvas { display: block; }
+  .box { background: rgba(17, 23, 32, .88); border: 1px solid #2a3442; border-radius: 8px; }
+  #side { position: absolute; top: 0; right: 0; bottom: 0; width: 310px; background: #141b25; border-left: 1px solid #2a3442; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  h1 { font-size: 14px; margin: 0; }
+  h2 { font-size: 11px; margin: 4px 0 0; color: #8b98aa; text-transform: uppercase; letter-spacing: .08em; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button, select { background: #222c3a; color: #e6e9ee; border: 1px solid #364355; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  button:hover { background: #2c3848; }
+  button.on { background: #2563eb; border-color: #3b82f6; }
+  button.rec { background: #b91c1c; border-color: #ef4444; }
+  select { max-width: 100%; }
+  input[type=range] { accent-color: #3b82f6; }
+  label { cursor: pointer; user-select: none; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stat { background: #1b2431; border-radius: 6px; padding: 5px 8px; }
+  .stat b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .stat span { color: #8b98aa; font-size: 11px; }
+  #legend div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  #legend div.focus { font-weight: 700; }
+  #legend { max-height: 96px; overflow: auto; flex: none; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  #laps { flex: 1; min-height: 60px; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 2px 6px; text-align: right; border-bottom: 1px solid #232e3d; }
+  th { position: sticky; top: 0; background: #141b25; }
+  td.best { color: #4ade80; font-weight: 700; }
+  td.dirty { color: #f87171; }
+  .note { color: #8b98aa; font-size: 11px; }
+  #bar { position: absolute; left: 10px; right: 320px; bottom: 10px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; }
+  #scrub { flex: 1; }
+  #time { min-width: 100px; text-align: right; font-variant-numeric: tabular-nums; }
+  #plot { position: absolute; left: 10px; bottom: 62px; padding: 6px 8px; }
+  #inset { position: absolute; left: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  #inset .box { padding: 4px; }
+  #camera { display: block; width: 240px; image-rendering: auto; border-radius: 5px; }
+  #banner { position: absolute; top: 12px; left: calc(50% - 155px); transform: translateX(-50%); background: #b91c1c; color: white; padding: 10px 18px; border-radius: 8px; font-weight: 600; z-index: 5; white-space: nowrap; }
+  #toast { position: absolute; top: 12px; right: 322px; padding: 6px 10px; max-width: 50%; overflow-wrap: anywhere; }
+  #flash { position: absolute; top: 70px; left: calc(50% - 155px); transform: translateX(-50%); padding: 6px 12px; border-color: #f59e0b; white-space: nowrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="inset">
+  <div class="box hidden" id="camerabox"><img id="camera" alt="camera of the car"></div>
+  <div class="box hidden" id="lidarbox"><canvas id="lidar" width="240" height="190"></canvas></div>
+</div>
+<div id="banner" class="hidden">Connection to the server is lost. Is the Python program still running?</div>
+<div id="toast" class="box hidden"></div>
+<div id="flash" class="box hidden">Car put back on the road</div>
+<div id="plot" class="box"><div class="note">Speed [m/s] over track position [m]</div><canvas id="speedplot" width="430" height="140"></canvas></div>
+<div id="bar" class="box"></div>
+<div id="side">
+  <h1 id="title">SRX racing viewer</h1>
+  <div class="row">
+    <span>Camera</span>
+    <button data-cam="orbit">Orbit</button><button data-cam="chase">Chase</button><button data-cam="top">Top</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="fulltrail"> full trail</label>
+    <label><input type="checkbox" id="showplot" checked> plot</label>
+    <label><input type="checkbox" id="lidar3d" checked> LiDAR points</label>
+    <label id="allbox"><input type="checkbox" id="allcars"> all cars</label>
+  </div>
+  <h2>Car</h2>
+  <select id="carselect"></select>
+  <div id="legend"></div>
+  <div class="stats">
+    <div class="stat"><span>speed m/s</span><b id="speed">-</b></div>
+    <div class="stat"><span>steering deg</span><b id="steer">-</b></div>
+    <div class="stat"><span id="cmdlabel">command m/s</span><b id="command">-</b></div>
+    <div class="stat"><span>lap</span><b id="lap">-</b></div>
+    <div class="stat"><span>lap time s</span><b id="laptime">-</b></div>
+    <div class="stat"><span>exits / hits</span><b id="exits">-</b></div>
+  </div>
+  <h2>Lap times [s]</h2>
+  <div id="laps"></div>
+  <div class="note">A lap starts 5 m after the start. Red = the car left the road in that lap, green = best.</div>
+  <div class="note" id="help"></div>
+</div>
+<script type="importmap">{"imports": {"three": "./three.module.min.js"}}</script>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

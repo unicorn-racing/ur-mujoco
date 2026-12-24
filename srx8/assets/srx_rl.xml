@@ -1,0 +1,47 @@
+<mujoco model="SRX8_GTE_R">
+  <option timestep="0.002" integrator="Euler" />
+  <compiler inertiafromgeom="false" />
+  <asset>
+    <mesh name="body_metal" file="srx_rl_body_metal.obj" />
+    <mesh name="body_dark" file="srx_rl_body_dark.obj" />
+    <mesh name="body_gold" file="srx_rl_body_gold.obj" />
+    <mesh name="fl_gold" file="srx_rl_fl_gold.obj" />
+    <mesh name="fl_metal" file="srx_rl_fl_metal.obj" />
+    <mesh name="fl_dark" file="srx_rl_fl_dark.obj" />
+    <mesh name="fr_gold" file="srx_rl_fr_gold.obj" />
+    <mesh name="fr_metal" file="srx_rl_fr_metal.obj" />
+    <mesh name="fr_dark" file="srx_rl_fr_dark.obj" />
+    <mesh name="rl_gold" file="srx_rl_rl_gold.obj" />
+    <mesh name="rl_metal" file="srx_rl_rl_metal.obj" />
+    <mesh name="rl_dark" file="srx_rl_rl_dark.obj" />
+    <mesh name="rr_gold" file="srx_rl_rr_gold.obj" />
+    <mesh name="rr_metal" file="srx_rl_rr_metal.obj" />
+    <mesh name="rr_dark" file="srx_rl_rr_dark.obj" />
+  </asset>
+  <worldbody>
+    <body name="srx">
+      <freejoint />
+      <inertial mass="4.8" pos="0.16812344643329563 -2.083333333429381e-08 0.050741862916666686" fullinertia="0.045147045132413195 0.1157609827790527 0.07072981450631405 3.5472802928998114e-08 0.0001612810285715126 -2.4170377063258073e-09" />
+      <geom name="hull" type="box" pos="0.166 0 0.062" size="0.222 0.139 0.045" group="1" rgba="0 0 0 0" />
+      <geom name="body_metal" type="mesh" mesh="body_metal" contype="0" conaffinity="0" group="2" rgba="0.5 0.55 0.59 1" />
+      <geom name="body_dark" type="mesh" mesh="body_dark" contype="0" conaffinity="0" group="2" rgba="0.073 0.086 0.094 1" />
+      <geom name="body_gold" type="mesh" mesh="body_gold" contype="0" conaffinity="0" group="2" rgba="0.87 0.47 0.08 1" />
+      <geom name="fl_gold" type="mesh" mesh="fl_gold" contype="0" conaffinity="0" group="2" rgba="0.87 0.47 0.08 1" />
+      <geom name="fl_metal" type="mesh" mesh="fl_metal" contype="0" conaffinity="0" group="2" rgba="0.5 0.55 0.59 1" />
+      <geom name="fl_dark" type="mesh" mesh="fl_dark" contype="0" conaffinity="0" group="2" rgba="0.073 0.086 0.094 1" />
+      <geom name="fr_gold" type="mesh" mesh="fr_gold" contype="0" conaffinity="0" group="2" rgba="0.87 0.47 0.08 1" />
+      <geom name="fr_metal" type="mesh" mesh="fr_metal" contype="0" conaffinity="0" group="2" rgba="0.5 0.55 0.59 1" />
+      <geom name="fr_dark" type="mesh" mesh="fr_dark" contype="0" conaffinity="0" group="2" rgba="0.073 0.086 0.094 1" />
+      <geom name="rl_gold" type="mesh" mesh="rl_gold" contype="0" conaffinity="0" group="2" rgba="0.87 0.47 0.08 1" />
+      <geom name="rl_metal" type="mesh" mesh="rl_metal" contype="0" conaffinity="0" group="2" rgba="0.5 0.55 0.59 1" />
+      <geom name="rl_dark" type="mesh" mesh="rl_dark" contype="0" conaffinity="0" group="2" rgba="0.073 0.086 0.094 1" />
+      <geom name="rr_gold" type="mesh" mesh="rr_gold" contype="0" conaffinity="0" group="2" rgba="0.87 0.47 0.08 1" />
+      <geom name="rr_metal" type="mesh" mesh="rr_metal" contype="0" conaffinity="0" group="2" rgba="0.5 0.55 0.59 1" />
+      <geom name="rr_dark" type="mesh" mesh="rr_dark" contype="0" conaffinity="0" group="2" rgba="0.073 0.086 0.094 1" />
+      <site name="lidar2d" pos="0.24 0 0.153" xyaxes="1.0 0.0 0.0 0.0 1.0 0.0" size=".001" rgba="0 0 0 0" />
+      <site name="lidar3d" pos="0.18 0 0.2" xyaxes="1.0 0.0 0.0 0.0 1.0 0.0" size=".001" rgba="0 0 0 0" />
+      <camera name="rgb" pos="0.105 0 0.21" xyaxes="0.0 -0.9999999999999999 0.0 0.2419218955996677 0.0 0.9702957262759965" fovy="76" />
+      <camera name="depth" pos="0.105 0 0.21" xyaxes="0.0 -0.9999999999999999 0.0 0.2419218955996677 0.0 0.9702957262759965" fovy="76" />
+    </body>
+  </worldbody>
+</mujoco>

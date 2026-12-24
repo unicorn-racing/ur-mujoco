@@ -43,3 +43,13 @@ Files taken from other UNICORN Racing repositories (MIT):
 - ur_mujoco/viewer/static/vendor/three.module.min.js, OrbitControls.js, OBJLoader.js
     three.js r170 (https://github.com/mrdoob/three.js, npm package three@0.170.0), MIT License, Copyright 2010-2024
     three.js authors; unchanged. The license is in ur_mujoco/viewer/static/vendor/LICENSE.three.
+- srx8/assets/srx_rl*.obj, srx_rl.xml, params.json, steer_table.npy
+    a car in the size of the Serpent SRX8 GTE-R, modelled by UNICORN Racing from the published manual and product pages. It contains no CAD files or
+    meshes of the manufacturer. Serpent and SRX8 are names of their owner; this project is not connected with Serpent.
+- srx8/assets/centerline.json, road_top.obj, sides.obj, deck_tex.png
+    the track my_track_v2 (also in ur-sim-assets), made by UNICORN Racing.
+- srx8/tracks/*.json, srx8/racing/policies/lidar2d.onnx
+    made by UNICORN Racing.
+- srx8/racing/viewer/web/three.module.min.js, OrbitControls.js
+    three.js (https://github.com/mrdoob/three.js), MIT License, Copyright 2010-2024 three.js authors; unchanged.
+    The license is in srx8/racing/viewer/web/LICENSE.three.

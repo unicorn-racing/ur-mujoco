@@ -32,6 +32,14 @@ and sensors on any computer (CPU, Linux and macOS), with the interface of f1tent
 | Looks: the real car's meshes (wheels steer and spin), duct tubes with hoops, brighter light, chase view | done |
 | Live web viewer (`ur-mujoco view`: three.js / WebGL in any browser, any GPU vendor) | done |
 
+## SRX8: hilly tracks, thousands of cars on the GPU
+
+<p align="center"><img src="docs/srx8.gif" width="480" alt="the SRX8 car drives over hills and a bridge with 3D LiDAR, IMU and wheel speeds"></p>
+
+[`srx8/`](srx8/README.md) is a second simulator in this repository. A car with suspension drives on 3D tracks with hills, banks and bridges, on the CPU
+(MuJoCo) or on the GPU (MuJoCo Warp). It comes with driving algorithms, localization, overtaking, reinforcement learning, a browser viewer and a
+ROS 2 bridge. It has its own [installation](srx8/INSTALL.md) and is not part of the `ur_mujoco` package. It has not been compared with a real car yet.
+
 ## Install
 
 ```bash
