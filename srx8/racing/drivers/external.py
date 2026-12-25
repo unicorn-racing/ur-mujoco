@@ -63,12 +63,14 @@ class Driver(core.Driver):
             data, address = self.sock.recvfrom(64)
         except (socket.timeout, BlockingIOError):
             return False
+        except ConnectionResetError:                 # Windows: the client that got the last packet is gone
+            return True
         if len(data) == CMD.size and data[:4] == b"URC1":
             _, step, car, steer, speed = CMD.unpack(data)
             self.client = address
             if step != HELLO and car < self.sim.n and step <= self.step and step >= self.got[car]:
                 self.cmd[car, 0], self.cmd[car, 1] = steer, speed
-                self.got[car], self.got_wall[car] = step, time.time()
+                self.got[car], self.got_wall[car] = step, time.perf_counter()
         return True
 
     def send(self, obs):
@@ -82,8 +84,8 @@ class Driver(core.Driver):
 
     def act(self, obs):
         if self.client is None:                  # wait for the first hello, once
-            end = time.time() + self.connect
-            while self.client is None and time.time() < end:
+            end = time.perf_counter() + self.connect
+            while self.client is None and time.perf_counter() < end:
                 self.receive(0.1)
             if self.client is None and self.connect > 0:
                 print("external driver: no client, the cars stand still", flush=True)
@@ -93,14 +95,14 @@ class Driver(core.Driver):
         if self.client is not None:
             self.send(obs)
         if self.realtime:
-            self.next_tick = max(self.next_tick or time.time(), time.time() - self.sim.dt) + self.sim.dt
-            while time.time() < self.next_tick:
-                self.receive(self.next_tick - time.time())
-            age = [time.time() - t for t in self.got_wall]
+            self.next_tick = max(self.next_tick or time.perf_counter(), time.perf_counter() - self.sim.dt) + self.sim.dt
+            while time.perf_counter() < self.next_tick:
+                self.receive(self.next_tick - time.perf_counter())
+            age = [time.perf_counter() - t for t in self.got_wall]
         else:
-            end = time.time() + (self.timeout if self.answered else 0.002)
-            while self.client is not None and min(self.got) < self.step and time.time() < end:
-                self.receive(end - time.time())
+            end = time.perf_counter() + (self.timeout if self.answered else 0.002)
+            while self.client is not None and min(self.got) < self.step and time.perf_counter() < end:
+                self.receive(end - time.perf_counter())
             self.answered = min(self.got) == self.step
             age = [(self.step - g) * self.sim.dt if g >= 0 else 1e9 for g in self.got]
         self.step += 1

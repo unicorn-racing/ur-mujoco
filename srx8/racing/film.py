@@ -11,6 +11,7 @@ import json
 import subprocess
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import warp as wp
 from PIL import Image, ImageDraw, ImageFont
@@ -20,7 +21,7 @@ import model
 import sensors
 
 FPS = 60
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FONT = str(Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans-Bold.ttf")      # comes with matplotlib on every system
 
 
 def between(a, times):

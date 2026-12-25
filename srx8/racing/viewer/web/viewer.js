@@ -416,8 +416,8 @@ function live() {
     ? `<button id="record">Record</button><button id="reset">Put back (R)</button><button id="restart">Restart (T)</button>
        <span>Speed limit</span><input type="range" id="limit" min="0.5" max="6" step="0.1" value="3"><span id="limitvalue">3.0 m/s</span>
        <span id="time" style="flex:1"></span>`
-    : `<button id="restart">Restart</button><span id="time" style="flex:1"></span>`;
-  $('restart').onclick = e => { send({ type: 'restart' }); e.target.blur(); };
+    : `${config.watch ? '' : '<button id="restart">Restart</button>'}<span id="time" style="flex:1"></span>`;
+  if (!config.watch) $('restart').onclick = e => { send({ type: 'restart' }); e.target.blur(); };
   let recording = null;
   if (drive) {
     $('record').onclick = e => { send({ type: 'record', on: recording === null }); e.target.blur(); };

@@ -1,7 +1,7 @@
 """Sensors and exchangeable renderers. Input is only (qpos (N,7), vis (N,10) = steer L R, travel x4, spin x4), so any physics can feed them
 and swapping the renderer cannot change the physics.
     Camera(kind)  "warp"  MuJoCo Warp ray caster, CUDA graph            "optix" the same scene through OptiX (RT cores), no graph
-                  "egl"   MuJoCo OpenGL rasteriser in worker processes  (register(...) adds others, e.g. an RTX bridge)
+                  "egl"   MuJoCo OpenGL rasteriser in worker processes, on macOS and Windows with their own OpenGL  (register(...) adds others, e.g. an RTX bridge)
     Lidar(kind)   "mesh"  one merged static mesh (fastest)    "warp"  mjw.rays on the BVH                           "cpu"   mj_multiRay in the thread pool of CpuPhysics
 Images: rgb (N,H,W,4) uint8 B G R A, row 0 = top (zero-copy view), depth (N,H,W) float32 m, planar, no return = far."""
 import multiprocessing as mp, os, sys, time
@@ -231,6 +231,9 @@ m_folder = [None]
 
 def _egl_worker(m, spec, lo, hi, n, names, conn, rgb, depth, spp, shadows, hubs, view, gl):
     os.environ["MUJOCO_GL"] = gl
+    if sys.platform == "win32":                                            # Ctrl+C reaches every process of the console: only the main one may act on it
+        import signal
+        signal.signal(signal.SIGINT, signal.SIG_IGN); signal.signal(signal.SIGBREAK, signal.SIG_IGN)
     import mujoco
     shm = {k: shared_memory.SharedMemory(name=v) for k, v in names.items()}; W, H = spec["width"], spec["height"]
     pose = np.ndarray((n, 17), np.float32, shm["pose"].buf); img = np.ndarray((n, H, W, 4), np.uint8, shm["img"].buf) if rgb else None; dep = np.ndarray((n, H, W), np.float32, shm["dep"].buf) if depth else None
@@ -268,7 +271,7 @@ class EglCamera:
         self.n, self.W, self.H, self.want = n, spec["width"], spec["height"], (rgb, depth); P = procs or min(n, 16); no = noise or {}; self.gain, self.psig, self.zk, self.zdrop, self.seed = no.get("gain", 0.), no.get("pixel", 0.), no.get("depth_k", 0.), no.get("depth_drop", 0.), seed
         px = n * self.H * self.W; self.shm = {"pose": n * 17 * 4, "img": px * 4 if rgb else 4, "dep": px * 4 if depth else 4}; self.shm = {k: shared_memory.SharedMemory(create=True, size=v) for k, v in self.shm.items()}
         self.pose = np.ndarray((n, 17), np.float32, self.shm["pose"].buf); hubs = np.array([_hub(m, i) for i in range(4)]); ctx = mp.get_context("spawn"); edge = np.linspace(0, n, P + 1).astype(int); self.conn, self.procs = [], []
-        gl = os.environ.get("SRX_GL") or ("cgl" if sys.platform == "darwin" else "egl"); self.far = float(spec.get("far", m.vis.map.zfar * m.stat.extent)); self.tick = wp.zeros(1, dtype=int)
+        gl = os.environ.get("SRX_GL") or {"darwin": "cgl", "win32": "glfw"}.get(sys.platform, "egl"); self.far = float(spec.get("far", m.vis.map.zfar * m.stat.extent)); self.tick = wp.zeros(1, dtype=int)
         os.environ["MUJOCO_GL"] = gl                                      # before the workers import mujoco
         for i in range(P):
             a, b = ctx.Pipe(); p = ctx.Process(target=_egl_worker, args=(m, spec, edge[i], edge[i + 1], n, {k: v.name for k, v in self.shm.items()}, b, rgb, depth, spp, shadows, hubs, view or "rgb", gl), daemon=True); p.start(); b.close(); self.conn.append(a); self.procs.append(p)

@@ -51,7 +51,7 @@ class Track:
         import yaml
         from PIL import Image
 
-        with open(yaml_path) as f:
+        with open(yaml_path, encoding="utf-8") as f:
             meta = yaml.safe_load(f)
         img_path = os.path.join(os.path.dirname(os.path.abspath(yaml_path)), meta["image"])
         img = np.asarray(Image.open(img_path).convert("L"), dtype=np.float64)
@@ -75,7 +75,7 @@ class Track:
     @classmethod
     def from_duct_layout(cls, track_json: str, segment: float = 0.3, start_s: float = 0.0) -> "Track":
         """Ducts as chains of capsules (``segment`` long, radius = duct radius), as sim-isaac's collision shapes."""
-        with open(track_json) as f:
+        with open(track_json, encoding="utf-8") as f:
             d = json.load(f)
         radius = 0.5 * float(d.get("duct", {}).get("diameter", 0.4))
         caps, runs = [], []
@@ -135,7 +135,7 @@ def builtin(name: str) -> Track:
     if name == "hall_oval_v1":
         import yaml
         t = Track.from_duct_layout(os.path.join(DATA_DIR, "hall_oval_v1", "hall_oval_v1.track.json"))
-        with open(os.path.join(DATA_DIR, "hall_oval_v1", "hall_oval_v1.yaml")) as f:
+        with open(os.path.join(DATA_DIR, "hall_oval_v1", "hall_oval_v1.yaml"), encoding="utf-8") as f:
             place = yaml.safe_load(f)
         tr = place["transform"]
         t.hall = {"name": place["hall"], "transform": (tr["x"], tr["y"], math.radians(tr["yaw_deg"]))}

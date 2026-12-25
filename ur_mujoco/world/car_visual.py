@@ -26,7 +26,7 @@ class CarVisual:
         if not os.path.isfile(f):
             raise FileNotFoundError(f"no car files at {d}. Download them once: ur-mujoco fetch-car  (or make them from "
                                     "sim-assets: pip install -e '.[tools]' && python tools/convert_car.py <sim-assets folder>)")
-        with open(f) as fh:
+        with open(f, encoding="utf-8") as fh:
             return cls(name=name, path=os.path.abspath(d), meta=json.load(fh))
 
     @classmethod

@@ -60,7 +60,7 @@ def from_track(folder, device="cpu", cell=0.05):
 def from_ros(path, device="cpu"):
     """Dark cells are walls, bright cells are road. The driving direction is not known."""
     path = Path(path)
-    info = yaml.safe_load(path.read_text())
+    info = yaml.safe_load(path.read_text(encoding="utf-8"))
     image = np.array(Image.open(path.parent / info["image"]).convert("L"))[::-1] / 255.0                 # row 0 = lowest y
     occupied = image if info.get("negate", 0) else 1 - image
     points = lambda mask: (np.argwhere(mask)[:, ::-1] + 0.5) * info["resolution"] + info["origin"][:2]
@@ -77,5 +77,5 @@ def write_ros(folder, occupied, free, resolution, origin):
     image[free], image[occupied] = 254, 0
     Image.fromarray(image[::-1]).save(folder / "map.png")
     info = dict(image="map.png", resolution=float(resolution), origin=[float(origin[0]), float(origin[1]), 0.0], negate=0, occupied_thresh=0.65, free_thresh=0.19)
-    (folder / "map.yaml").write_text(yaml.safe_dump(info, sort_keys=False))
+    (folder / "map.yaml").write_text(yaml.safe_dump(info, sort_keys=False), encoding="utf-8")
     return folder / "map.yaml"

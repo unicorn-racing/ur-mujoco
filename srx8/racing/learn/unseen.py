@@ -19,7 +19,7 @@ import numpy as np
 import torch
 
 from racing.learn import common, sensor_parts
-from env import Env
+from env import Env, fast_physics
 from racing.learn.multi_track import make_tracks
 from racing.learn.randomize import Randomized, Ranges
 
@@ -32,7 +32,7 @@ def drive_track(assets, track, cfg, policies, observe, grips, cars, seconds, err
     """All policies and grips side by side in one Env. Returns arrays (policies, grips, cars): lap time [s] or nan."""
     shape = (len(policies), len(grips), cars)
     n = int(np.prod(shape))
-    env = Env(assets, n, physics="warp", sensors=(cfg.sensor,), renderer=renderer or cfg.renderer, scene=cfg.scene,
+    env = Env(assets, n, physics=fast_physics(), sensors=(cfg.sensor,), renderer=renderer or cfg.renderer, scene=cfg.scene,
               noise=True, seed=cfg.seed, max_steps=10 ** 6, random_start=False, track=track)
     env.vmax = cfg.top_speed
     mu = torch.tensor(grips, dtype=torch.float32).repeat_interleave(cars).repeat(len(policies)).to(env.torch_dev)
@@ -66,7 +66,7 @@ def compare(assets, policies, work, grips=GRIPS, cars=32, seconds=90.0, seeds=UN
     tracks = make_tracks(work, seeds)
     groups = {}
     for label, path in policies:
-        c = torch.load(path, weights_only=True)["config"]
+        c = torch.load(path, map_location="cpu", weights_only=True)["config"]
         groups.setdefault((c["sensor"], c["scene"], c["top_speed"]), []).append((label, path))
     rows = []
     for (sensor, scene, top), members in groups.items():
@@ -123,7 +123,7 @@ def main():
     name = "unseen_errors" if a.errors else "unseen"
     (a.work / f"{name}.json").write_text(json.dumps(rows, indent=1))
     text = table(rows)
-    (a.work / f"{name}.md").write_text(text + "\n")
+    (a.work / f"{name}.md").write_text(text + "\n", encoding="utf-8")
     print(text)
 
 

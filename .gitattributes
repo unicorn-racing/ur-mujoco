@@ -1,0 +1,3 @@
+# The same bytes on every computer: Git for Windows would otherwise check text out with CRLF (breaks the .sh files in docker).
+* text=auto eol=lf
+*.bat text eol=crlf

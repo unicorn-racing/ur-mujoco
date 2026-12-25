@@ -76,6 +76,7 @@ def main():
     a.add_argument("logs", nargs="+")
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int)
+    a.add_argument("--no-browser", action="store_true", help="do not open the page (it opens by itself on Windows)")
     a.add_argument("--assets")
     a.add_argument("--track")
     a = a.parse_args()
@@ -83,6 +84,7 @@ def main():
     port = common.free_ports(a.host, 1, a.port)[0]
     common.serve_http(a.host, port, pages)
     print(f"open {common.url(a.host, port)}   (Ctrl+C to stop)", flush=True)
+    common.show(a.host, port, a.no_browser)
     try:
         while True:
             time.sleep(1)

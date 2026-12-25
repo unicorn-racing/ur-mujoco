@@ -27,7 +27,7 @@ import torch.nn as nn
 from racing import core
 from racing.drivers import bot, selfplay
 from racing.rivals.road import Road
-from env import Env
+from env import Env, fast_physics
 
 BOTS = [dict(speed=1.8), dict(speed=2.5, style="race_line"), dict(speed=2.5, style="weave"), dict(speed=3.0, style="block"), dict(speed=3.5, style="slow_corner")]
 
@@ -45,7 +45,7 @@ def train(assets, out, kind="state", minutes=10.0, cars=4096, race=2, track=None
     torch.manual_seed(seed)
     random.seed(seed)
     sensors = selfplay.SENSORS[kind]
-    env = Env(assets, cars, physics="warp", sensors=sensors, scene=selfplay.SCENE[kind], noise=True, seed=seed, max_steps=400, race=race, track=track)
+    env = Env(assets, cars, physics=fast_physics(), sensors=sensors, scene=selfplay.SCENE[kind], noise=True, seed=seed, max_steps=400, race=race, track=track)
     dev, n = env.torch_dev, cars // race
     road = Road(env.line, dev)
     look = lambda obs, slot: watch(env, obs, slot, sensors)
@@ -166,13 +166,13 @@ def train(assets, out, kind="state", minutes=10.0, cars=4096, race=2, track=None
     return path
 
 
-def duel(assets, first, second, names, track=None, races=32, seconds=30, physics="warp"):
+def duel(assets, first, second, names, track=None, races=32, seconds=30, physics=None):
     """Races of two drivers, half of them with swapped places on the grid. Result of the first driver: ahead at the end = won."""
     wins = contacts = exits = other_exits = 0
     distance = 0.0
     for order in ((0, 1), (1, 0)):
         drivers = [core.load(d) if isinstance(d, str) else d() for d in (first, second)]
-        r = core.run([drivers[i] for i in order], assets, names=[names[i] for i in order], track=track, cars=races, seconds=seconds, log=False, physics=physics)
+        r = core.run([drivers[i] for i in order], assets, names=[names[i] for i in order], track=track, cars=races, seconds=seconds, log=False, physics=physics or fast_physics())
         me, other = order.index(0), order.index(1)
         end = r.log["progress"][-1]
         wins += int((end[me::2] > end[other::2]).sum())

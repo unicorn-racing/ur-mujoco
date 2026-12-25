@@ -87,8 +87,9 @@ def main():
     s = evaluate.score(r)
     check("overtake", s["passed"] >= 0.75, f"passed {100 * s['passed']:.0f}%, clean {100 * s['clean']:.0f}%, {s['time'] or 0:.1f} s, {s['contacts']:.2f} contacts per race")
     with tempfile.TemporaryDirectory() as folder:
-        z = np.load(r.save(f"{folder}/race.npz"))
-        check("log", z["debug_1_path"].shape[1:] == (8, 25, 2), f"planned path in the log {z['debug_1_path'].shape}")
+        with np.load(r.save(f"{folder}/race.npz")) as z:                          # closed again: Windows cannot delete an open file
+            path = z["debug_1_path"]
+        check("log", path.shape[1:] == (8, 25, 2), f"planned path in the log {path.shape}")
 
     r = core.run([bot.Driver(speed=2.0, offset=0.15), overtake.Driver(rivals="lidar")], a.assets, cars=8, seconds=12, physics=a.physics, grid_gap=1.5, log=False)
     s = evaluate.score(r)

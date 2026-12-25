@@ -158,7 +158,12 @@ def load(folder, **settings):
         code = "import sys, json; sys.path.insert(0, sys.argv[1]); from racing import plan; open(sys.argv[4], 'w').write(json.dumps(plan.make(sys.argv[2], **json.loads(sys.argv[3]))))"
         subprocess.run([sys.executable, "-c", code, str(Path(__file__).resolve().parents[1]), str(folder), json.dumps(settings), str(part)],
                        check=True, env=dict(os.environ, OMP_NUM_THREADS="4"))
-        part.rename(file)                                    # complete files only, also when two programs plan the same track
+        try:
+            os.replace(part, file)                           # complete files only, also when two programs plan the same track
+        except PermissionError:                              # Windows: the other program was faster and its file is being read. It holds the same plan
+            if not file.exists():
+                raise
+            part.unlink()
     return {k: np.array(v) if isinstance(v, list) else v for k, v in json.loads(file.read_text()).items()}
 
 

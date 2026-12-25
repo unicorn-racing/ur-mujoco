@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 
 import math
+import sys
 import time
+import webbrowser
 
 from .assets import CARS, HALLS, fetch_car, fetch_hall
 
@@ -31,6 +33,7 @@ def main(argv=None):
     v.add_argument("--host", default="127.0.0.1", help="0.0.0.0 makes it reachable from other computers")
     v.add_argument("--port", type=int, default=8765)
     v.add_argument("--rate", type=float, default=1.0, help="simulation speed: 1 = real time")
+    v.add_argument("--no-browser", action="store_true", help="do not open the page (it opens by itself on Windows)")
     a = ap.parse_args(argv)
     if a.cmd == "view":
         view(a)
@@ -56,6 +59,8 @@ def view(a) -> None:
     x, y, yaw = env.track.start_pose
     poses = [(x - 1.2 * k * math.cos(yaw), y - 1.2 * k * math.sin(yaw), yaw) for k in range(a.cars)]
     print("Ctrl-C to stop", flush=True)
+    if sys.platform == "win32" and not a.no_browser:     # a Linux computer is often used over SSH
+        webbrowser.open(viewer.url)
     try:
         while True:
             obs, _, done, _ = env.reset(poses=poses)

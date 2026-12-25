@@ -110,11 +110,12 @@ def main():
     a.add_argument("--friction", type=float)
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int)
+    a.add_argument("--no-browser", action="store_true", help="do not open the page (it opens by itself on Windows)")
     a = a.parse_args()
     sensors = [s for s in a.record_sensors.split(",") if s and not (a.no_camera and s in ("rgb", "depth"))]
     session = make_session(a.assets, split_names(a.rivals), track=a.track, walls=not a.no_walls, sensors=sensors, res=tuple(a.res), limit=a.limit, friction=a.friction)
     session.out_folder = a.out
-    session.run(a.host, a.port, mode="drive", extra_pages={"/limit.json": str(a.limit).encode()})
+    session.run(a.host, a.port, mode="drive", extra_pages={"/limit.json": str(a.limit).encode()}, no_browser=a.no_browser)
 
 
 if __name__ == "__main__":

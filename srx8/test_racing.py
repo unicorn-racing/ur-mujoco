@@ -66,8 +66,9 @@ def main():
         r = core.run([pure_pursuit.Driver(1.5), pure_pursuit.Driver(2.5)], A, cars=8, seconds=30, track=t / "new")
         s = r.summary()
         p = r.save(t / "log.npz")
-        z = np.load(p)
-        check("race of two drivers", s[1]["speed"] > s[0]["speed"] and s[0]["hits"] == s[1]["hits"] > 0 and z["qpos"].shape == (600, 8, 7), f"speeds {s[0]['speed']:.2f} and {s[1]['speed']:.2f} m/s, {s[0]['hits']} contacts, log {p.stat().st_size / 1e6:.1f} MB")
+        with np.load(p) as z:                                                     # closed again: Windows cannot delete an open file
+            shape = z["qpos"].shape
+        check("race of two drivers", s[1]["speed"] > s[0]["speed"] and s[0]["hits"] == s[1]["hits"] > 0 and shape == (600, 8, 7), f"speeds {s[0]['speed']:.2f} and {s[1]['speed']:.2f} m/s, {s[0]['hits']} contacts, log {p.stat().st_size / 1e6:.1f} MB")
         if out:
             from PIL import Image
             from env import Env

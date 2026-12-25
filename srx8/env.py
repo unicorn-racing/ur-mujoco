@@ -4,7 +4,7 @@
 K cars in one race: Env(..., race=K), n a multiple of K; cars w // K see and hit each other. track=FOLDER drives on another track (racing/tracks.py).
 solid_walls=True: the walls of scene "track_wall" stop the car (wall = push in N s per step). Default: sensors see them, and crossing the road edge ends the drive.
 sensors: lidar2d lidar3d rgb depth imu wheels. physics "warp" + graph-capable sensors = the whole step is one GPU graph (no host copy)."""
-import json, time
+import json, sys, time
 from pathlib import Path
 import numpy as np
 import torch
@@ -14,6 +14,11 @@ from physics import CpuPhysics, WarpPhysics
 from task import Task
 
 NOISE = dict(lidar=dict(sigma=.01, dropout=.005), motion=dict(accel=.05, accel_bias=.05, gyro=.01, gyro_bias=.005, wheel=.02, wheel_scale=.01), camera=dict(gain=.2, pixel=4., depth_k=.004, depth_drop=.01))
+
+if sys.platform == "win32" and not torch.cuda.is_available() and not wp.get_device().is_cpu: wp.set_device("cpu")     # torch without CUDA (the default on Windows): then Warp must not use the GPU either
+
+
+def fast_physics(): return "cpu" if wp.get_device().is_cpu else "warp"          # for learning: without a GPU the C++ physics is about 20 times faster
 
 
 class Env:

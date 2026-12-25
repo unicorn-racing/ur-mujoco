@@ -19,7 +19,7 @@ def ref():
 @pytest.mark.parametrize("name", list(cases()))
 def test_same_as_sim_isaac(ref, name):
     case = cases()[name]
-    np.testing.assert_array_equal(case["cmd"], ref[f"{name}/cmd"])          # the commands did not change
+    np.testing.assert_allclose(case["cmd"], ref[f"{name}/cmd"], rtol=1e-14, atol=0)     # the commands did not change (last bit of sin: differs on Windows)
     got = rollout(SingleTrackModel(condition=case["condition"]), case)
     want = ref[f"{name}/states"]
     assert got.shape == want.shape

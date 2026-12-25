@@ -1,6 +1,6 @@
-"""ROS 2 side of the bridge (rclpy, runs in docker): packets from sim.py <-> topics.
+"""ROS 2 side of the bridge (rclpy, runs in docker, on Windows with native.py): packets from sim.py <-> topics.
 
-    python3 ros_node.py [--port 47831] [--scan-topic /scan] [--no-odom-tf]
+    python3 ros_node.py [--port 47831] [--scan-topic /scan] [--no-odom-tf] [--host ADDRESS]
 
 Car 0 (cars 1.. use the prefix /car1, frames car1/...):
   out /scan                 sensor_msgs/LaserScan   frame laser (no return: range_max)
@@ -91,10 +91,10 @@ class Bridge:
         self.tf = self.node.create_publisher(TFMessage, "/tf", 100)
         self.tf_static = self.node.create_publisher(TFMessage, "/tf_static", latched)
         self.tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.conf, self.ring, self.cars = None, None, []
+        self.conf, self.ring, self.cars, self.receiving = None, None, [], False
 
     def send(self, kind, car, values):
-        self.tx.sendto(wire.pack(kind, car, 0.0, np.asarray(values, np.float64).tobytes()), ("127.0.0.1", self.args.port))
+        self.tx.sendto(wire.pack(kind, car, 0.0, np.asarray(values, np.float64).tobytes()), (self.args.host, self.args.port))
 
     def on_initialpose(self, car, m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
@@ -110,8 +110,11 @@ class Bridge:
         self.tf_static.publish(TFMessage(transforms=[
             transform(stamp, c.frame + "base_link", c.frame + child, *mount)
             for c in self.cars for child, mount in conf["frames"].items()]))
-        if "camera" in conf:
+        if "camera" in conf and "ring" in conf:
             self.ring = wire.Ring(conf["ring"], conf["image_bytes"])
+        elif "camera" in conf and not self.receiving:
+            self.receiving = True
+            threading.Thread(target=wire.receive_images, args=((self.args.host, conf["image_port"]), self.publish_image), daemon=True).start()
         self.node.get_logger().info(f"simulator connected: {conf['cars']} car(s)")
 
     def handle(self, data):
@@ -164,24 +167,26 @@ class Bridge:
             car.applied.publish(m)
         elif kind in (wire.RGB, wire.DEPTH) and self.ring is not None:
             slot, h, w = np.frombuffer(payload, np.int32).tolist()
-            rgb = kind == wire.RGB
-            image, info = car.image(self.node, "rgb" if rgb else "depth")
-            m = Image()
-            m.header.stamp, m.header.frame_id = stamp, car.frame + "camera_optical_frame"
-            m.height, m.width, m.encoding, m.step = h, w, "bgr8" if rgb else "16UC1", w * (3 if rgb else 2)
-            m.data = self.ring.get(slot, m.step * h)
-            image.publish(m)
-            f, c = self.conf["camera"]["f"], CameraInfo()
-            c.header, c.height, c.width, c.distortion_model, c.d = m.header, h, w, "plumb_bob", [0.0] * 5
-            c.k = [f, 0.0, w / 2, 0.0, f, h / 2, 0.0, 0.0, 1.0]
-            c.r = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
-            c.p = [f, 0.0, w / 2, 0.0, 0.0, f, h / 2, 0.0, 0.0, 0.0, 1.0, 0.0]
-            info.publish(c)
+            self.publish_image(kind, i, t, h, w, self.ring.get(slot, w * h * (3 if kind == wire.RGB else 2)))
+
+    def publish_image(self, kind, i, t, h, w, data):
+        car, rgb, m = self.cars[i], kind == wire.RGB, Image()
+        image, info = car.image(self.node, "rgb" if rgb else "depth")
+        m.header.stamp, m.header.frame_id = ros_time(t), car.frame + "camera_optical_frame"
+        m.height, m.width, m.encoding, m.step = h, w, "bgr8" if rgb else "16UC1", w * (3 if rgb else 2)
+        m.data = data
+        image.publish(m)
+        f, c = self.conf["camera"]["f"], CameraInfo()
+        c.header, c.height, c.width, c.distortion_model, c.d = m.header, h, w, "plumb_bob", [0.0] * 5
+        c.k = [f, 0.0, w / 2, 0.0, f, h / 2, 0.0, 0.0, 1.0]
+        c.r = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+        c.p = [f, 0.0, w / 2, 0.0, 0.0, f, h / 2, 0.0, 0.0, 0.0, 1.0, 0.0]
+        info.publish(c)
 
     def run(self):
         rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         rx.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 << 20)
-        rx.bind(("127.0.0.1", self.args.port + 1))
+        rx.bind(("127.0.0.1" if self.args.host == "127.0.0.1" else "0.0.0.0", self.args.port + 1))
         def spin():                                                      # commands go out at once
             try:
                 rclpy.spin(self.node)
@@ -202,6 +207,7 @@ class Bridge:
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--port", type=int, default=wire.PORT)
+    a.add_argument("--host", default="127.0.0.1", help="where the simulator runs, seen from here (Docker Desktop: host.docker.internal)")
     a.add_argument("--scan-topic", default="/scan")
     a.add_argument("--drive-topic", default="/vesc/ackermann_cmd")
     a.add_argument("--no-odom-tf", action="store_true", help="when your localization publishes base_link's parent itself")

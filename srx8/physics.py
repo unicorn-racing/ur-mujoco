@@ -2,7 +2,7 @@
     WarpPhysics  car.py + MuJoCo Warp on the default Warp device (cuda, hip, metal, cpu)
     CpuPhysics   car_cpu.cpp (same equations) + MuJoCo C, thread pool
 State read by the sensors: d.qpos (body), steer (N,2), travel (N,4), spin (N,4) on the Warp device."""
-import ctypes, os, subprocess, sys
+import ctypes, hashlib, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 import mujoco
@@ -74,6 +74,7 @@ class WarpPhysics:
 
 def build_cpu():
     """Compile car_cpu.cpp against the headers and library inside the installed mujoco wheel."""
+    if sys.platform == "win32": return _build_cpu_windows()
     pkg = Path(mujoco.__file__).parent; ext = "dylib" if sys.platform == "darwin" else "so"
     lib = next(p for p in sorted(pkg.glob(f"libmujoco*{ext}*")))
     out = HERE / "build" / f"car_cpu_{mujoco.__version__}.{ext}"; src = HERE / "car_cpu.cpp"
@@ -81,6 +82,41 @@ def build_cpu():
         out.parent.mkdir(exist_ok=True)
         subprocess.run(["c++", "-std=c++17", "-O3", "-march=native", "-shared", "-fPIC", "-pthread", f"-I{pkg / 'include'}", str(src), str(lib), f"-Wl,-rpath,{pkg}", "-o", str(out)], check=True)
     return ctypes.CDLL(str(out))
+
+
+def _msvc():
+    """vcvars64.bat of the newest Visual Studio or Build Tools with the C++ compiler."""
+    where = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Microsoft Visual Studio/Installer/vswhere.exe"
+    if where.exists():
+        found = subprocess.run([str(where), "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                                "-property", "installationPath", "-utf8"], capture_output=True).stdout.decode("utf-8").strip()
+        bat = Path(found) / "VC/Auxiliary/Build/vcvars64.bat"
+        if found and bat.exists(): return bat
+    raise RuntimeError("The CPU physics needs the Microsoft C++ compiler. Install it once, then start again:\n  winget install Microsoft.VisualStudio.2022.BuildTools "
+                       '--override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"')
+
+
+def _build_cpu_windows():
+    """The same with MSVC. The wheel has mujoco.dll but no import library, so one is made from the names the DLL exports.
+    The file name holds a hash of the source: a DLL that a running program has loaded cannot be replaced."""
+    pkg = Path(mujoco.__file__).parent; src = HERE / "car_cpu.cpp"; dll = pkg / "mujoco.dll"
+    out = HERE / "build" / f"car_cpu_{mujoco.__version__}_{hashlib.sha256(src.read_bytes()).hexdigest()[:8]}.dll"
+    if not out.exists():
+        bat = _msvc(); out.parent.mkdir(exist_ok=True); tmp = Path(tempfile.mkdtemp(prefix="tmp-", dir=out.parent))   # own folder: several programs may build at once
+        def vc(command):
+            r = subprocess.run(f'cmd /s /c ""{bat}" >nul && {command}"', cwd=tmp, capture_output=True); text = (r.stdout + r.stderr).decode("mbcs", "replace")
+            if r.returncode: raise RuntimeError(f"building the CPU physics failed:\n{command}\n{text}")
+            return text
+        try:
+            names = re.findall(r"^\s+\d+\s+[0-9A-F]+\s+[0-9A-F]{8}\s+(mj\w+)", vc(f'dumpbin /nologo /exports "{dll}"'), re.M)
+            (tmp / "mujoco.def").write_text("LIBRARY mujoco.dll\nEXPORTS\n" + "\n".join(names) + "\n")
+            avx2 = "/arch:AVX2" if ctypes.windll.kernel32.IsProcessorFeaturePresent(40) else ""
+            vc(f'lib /nologo /machine:x64 /def:mujoco.def /out:mujoco.lib && cl /nologo /std:c++17 /O2 /EHsc /MD {avx2} /LD /I"{pkg / "include"}" "{src}" /Fe:car_cpu.dll /link mujoco.lib')
+            try: os.replace(tmp / "car_cpu.dll", out)
+            except PermissionError:
+                if not out.exists(): raise                                   # else another program was faster and already uses it
+        finally: shutil.rmtree(tmp, ignore_errors=True)
+    return ctypes.CDLL(str(out))                                             # mujoco.dll is already in the process: import mujoco loaded it
 
 
 class CpuPhysics:

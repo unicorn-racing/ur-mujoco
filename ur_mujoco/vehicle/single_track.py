@@ -73,7 +73,7 @@ class SingleTrackModel:
             params = DEFAULT_PARAMS
         if isinstance(params, (str, os.PathLike)):
             import yaml
-            with open(params) as f:
+            with open(params, encoding="utf-8") as f:
                 params = yaml.safe_load(f)
         p = params["model"] if "model" in params else params
         condition = CONDITION_ALIASES.get(condition, condition)

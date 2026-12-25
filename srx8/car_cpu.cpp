@@ -9,6 +9,11 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+#ifdef _WIN32
+#define API __declspec(dllexport)
+#else
+#define API
+#endif
 namespace {
 using std::clamp; constexpr int NB = 64;
 struct V { double x = 0, y = 0, z = 0; };
@@ -111,17 +116,17 @@ struct Sim {
 };
 }
 extern "C" {
-void* srx_new(void* model, const double* par, int npar, const float* table, int nt, int n, int threads) {
+API void* srx_new(void* model, const double* par, int npar, const float* table, int nt, int n, int threads) {
     if (npar * sizeof(double) != sizeof(P)) return nullptr;
     auto* s = new Sim; s->m = (const mjModel*)model; std::memcpy(&s->p, par, sizeof(P)); s->table.assign(table, table + 3 * nt); s->body = mj_name2id(s->m, mjOBJ_BODY, "srx");
     s->cars.resize(n); for (auto& c : s->cars) { std::memset(&c, 0, sizeof c); c.d = mj_makeData(s->m); }
     for (int i = 1; i < threads; ++i) s->pool.emplace_back([s] { s->work(); });
     return s;
 }
-void srx_walls(void* h, const double* p, const double* yaw, const int* lo, const int* ln, int n, const double* half, const int* at) { auto* s = (Sim*)h; s->line.assign(p, p + 3 * n); s->yaw.assign(yaw, yaw + n); s->lo.assign(lo, lo + n); s->ln.assign(ln, ln + n); s->half.assign(half, half + n); s->at = at; }
-void srx_race(void* h, int K, const double* box) { auto* s = (Sim*)h; s->K = K; std::memcpy(s->box, box, sizeof s->box); }
-void srx_reset(void* h, int i, const double* qpos) { auto* s = (Sim*)h; Car& c = s->cars[i]; mjData* d = c.d; std::memset(&c, 0, sizeof c); c.d = d; mj_resetData(s->m, d); mju_copy(d->qpos, qpos, 7); mj_forward(s->m, d); }
-void srx_step(void* h, const float* cmd, const float* mu, int sub, float* qpos, float* qvel, float* vis, float* hit, float* wall) {
+API void srx_walls(void* h, const double* p, const double* yaw, const int* lo, const int* ln, int n, const double* half, const int* at) { auto* s = (Sim*)h; s->line.assign(p, p + 3 * n); s->yaw.assign(yaw, yaw + n); s->lo.assign(lo, lo + n); s->ln.assign(ln, ln + n); s->half.assign(half, half + n); s->at = at; }
+API void srx_race(void* h, int K, const double* box) { auto* s = (Sim*)h; s->K = K; std::memcpy(s->box, box, sizeof s->box); }
+API void srx_reset(void* h, int i, const double* qpos) { auto* s = (Sim*)h; Car& c = s->cars[i]; mjData* d = c.d; std::memset(&c, 0, sizeof c); c.d = d; mj_resetData(s->m, d); mju_copy(d->qpos, qpos, 7); mj_forward(s->m, d); }
+API void srx_step(void* h, const float* cmd, const float* mu, int sub, float* qpos, float* qvel, float* vis, float* hit, float* wall) {
     auto* s = (Sim*)h; const int K = s->K; s->run([=](int g) { for (int i = g * K; i < g * K + K; ++i) hit[i] = wall[i] = 0;
         for (int k = 0; k < sub; ++k) {
             for (int i = g * K; i < g * K + K; ++i) s->step(s->cars[i], cmd[2 * i], cmd[2 * i + 1], mu[i]);
@@ -133,10 +138,10 @@ void srx_step(void* h, const float* cmd, const float* mu, int sub, float* qpos, 
         for (int j = 0; j < 7; ++j) qpos[7 * i + j] = c.d->qpos[j]; for (int j = 0; j < 6; ++j) qvel[6 * i + j] = c.d->qvel[j];
         float* v = vis + 14 * i; v[0] = c.ang[0]; v[1] = c.ang[1]; for (int j = 0; j < 4; ++j) v[2 + j] = c.travel[j], v[6 + j] = c.spin[j], v[10 + j] = c.load[j]; } }, s->cars.size() / K);
 }
-void srx_lidar(void* h, const double* pos, const double* dirs, int nb, double far, float* out) {
+API void srx_lidar(void* h, const double* pos, const double* dirs, int nb, double far, float* out) {
     auto* s = (Sim*)h; s->run([=](int i) { mjData* d = s->cars[i].d; mj_kinematics(s->m, d); const double* R = d->xmat + 9 * s->body; double o[3]; mju_mulMatVec3(o, R, pos); mju_addTo3(o, d->xpos + 3 * s->body);
         std::vector<double> v(3 * nb), r(nb); std::vector<int> id(nb); for (int j = 0; j < nb; ++j) mju_mulMatVec3(&v[3 * j], R, dirs + 3 * j);
         mj_multiRay(s->m, d, o, v.data(), s->range, 1, s->body, id.data(), r.data(), nullptr, nb, far); for (int j = 0; j < nb; ++j) out[(size_t)i * nb + j] = id[j] < 0 || r[j] > far ? far : r[j]; });
 }
-void srx_free(void* h) { auto* s = (Sim*)h; { std::lock_guard<std::mutex> l(s->mu); s->quit = true; } s->go.notify_all(); for (auto& t : s->pool) t.join(); for (auto& c : s->cars) mj_deleteData(c.d); delete s; }
+API void srx_free(void* h) { auto* s = (Sim*)h; { std::lock_guard<std::mutex> l(s->mu); s->quit = true; } s->go.notify_all(); for (auto& t : s->pool) t.join(); for (auto& c : s->cars) mj_deleteData(c.d); delete s; }
 }

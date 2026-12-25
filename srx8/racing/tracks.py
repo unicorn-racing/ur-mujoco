@@ -255,9 +255,9 @@ def read_file(path):
     """(xyz, bank, width) from an editor JSON or a CSV."""
     path = Path(path)
     if path.suffix == ".json":
-        c = json.loads(path.read_text())
+        c = json.loads(path.read_text(encoding="utf-8"))
         return np.stack([c["x"], c["y"], c["z"]], 1), np.array(c.get("bank", [0] * len(c["x"]))), float(c.get("width", 1))
-    rows = [r.replace(";", ",").split(",") for r in path.read_text().splitlines() if r.strip() and not r.lstrip().startswith(("#", "x"))]
+    rows = [r.replace(";", ",").split(",") for r in path.read_text(encoding="utf-8").splitlines() if r.strip() and not r.lstrip().startswith(("#", "x"))]
     a = np.array([[float(v) for v in r if v.strip()] for r in rows])
     return np.c_[a[:, :2], a[:, 2] if a.shape[1] > 2 else np.zeros(len(a))], np.radians(a[:, 3]) if a.shape[1] > 3 else None, 1.0
 
@@ -271,7 +271,7 @@ def read_map(path):
     from PIL import Image
     from scipy import ndimage as nd
     path = Path(path)
-    y = yaml.safe_load(path.read_text())
+    y = yaml.safe_load(path.read_text(encoding="utf-8"))
     res, origin = float(y["resolution"]), y["origin"]
     a = np.array(Image.open(path.parent / y["image"]).convert("L"))[::-1] / 255.0                    # row 0 = lowest y
     occupied = a if y.get("negate", 0) else 1 - a

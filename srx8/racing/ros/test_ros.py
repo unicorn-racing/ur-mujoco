@@ -7,6 +7,7 @@ Checks message rates (ros2 topic hz), command delay, watchdog, initial pose, TF.
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -44,6 +45,39 @@ def main():
     a.add_argument("assets")
     a.add_argument("--track")
     a = a.parse_args()
+    if sys.platform == "win32":
+        probe, log, bridge_log = run_windows(a)
+    else:
+        probe, log, bridge_log = run_linux(a)
+    report(a, probe, log, bridge_log)
+
+
+def sim_command(a, port):
+    return [sys.executable, "-u", "-m", "racing.ros.sim", a.assets, "--port", str(port), "--camera", "rgb", "depth", "--seconds", "90",
+            *(["--track", a.track] if a.track else [])]
+
+
+def run_windows(a):
+    """Docker Desktop: all ROS nodes in one container, see windows.py."""
+    from racing.ros import windows
+    windows.check(windows.IMAGE, "build")
+    print(f"ROS_DOMAIN_ID={windows.DOMAIN} image={windows.IMAGE}")
+    container = windows.Container(port=47841)
+    own_group = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+    sim = bridge = None
+    try:
+        sim = subprocess.Popen(sim_command(a, container.port), cwd=HERE.parents[1], **own_group)
+        bridge = subprocess.Popen(container.bridge(), **own_group)
+        probe = subprocess.run(container.command("python3", "-u", "/urrace/probe_node.py"), capture_output=True, text=True, timeout=80)
+    finally:
+        container.close()
+        if sim:
+            sim.send_signal(signal.CTRL_BREAK_EVENT)         # Windows cannot send Ctrl+C to one program
+            log = sim.communicate(timeout=30)[0]
+    return probe, log, bridge.communicate(timeout=10)[0]
+
+
+def run_linux(a):
     domain = bash("echo $DOMAIN").strip()
     image = bash("echo $IMAGE").strip()
     port, tag = 47841, f"urrace-test-{os.getpid()}"
@@ -52,11 +86,9 @@ def main():
             "-e", "ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST", "-e", "RMW_IMPLEMENTATION=rmw_cyclonedds_cpp", "-v", f"{HERE}:/urrace:ro"]
     setup = "source /opt/ros/jazzy/setup.bash; exec python3 -u /urrace/"
     print(f"ROS_DOMAIN_ID={domain} image={image}")
-    sim_cmd = [sys.executable, "-u", "-m", "racing.ros.sim", a.assets, "--port", str(port), "--camera", "rgb", "depth", "--seconds", "90"]
-    sim_cmd += ["--track", a.track] if a.track else []
     sim = bridge = None
     try:
-        sim = subprocess.Popen(sim_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=HERE.parents[1])
+        sim = subprocess.Popen(sim_command(a, port), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=HERE.parents[1])
         bridge = subprocess.Popen(dock + ["--name", f"{tag}-bridge", image, "bash", "-c", f"{setup}ros_node.py --port {port}"],
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         probe = subprocess.run(dock + ["--name", f"{tag}-probe", image, "bash", "-c", f"{setup}probe_node.py"],
@@ -67,9 +99,13 @@ def main():
         if sim:
             sim.send_signal(2)
             log = sim.communicate(timeout=30)[0]
+    return probe, log, bridge.communicate(timeout=10)[0]
+
+
+def report(a, probe, log, bridge_log):
     lines = [line for line in probe.stdout.splitlines() if line.startswith("PROBE ")]
     if not lines:
-        print(probe.stdout[-2000:], probe.stderr[-2000:], log[-2000:], bridge.communicate(timeout=10)[0][-2000:])
+        print(probe.stdout[-2000:], probe.stderr[-2000:], log[-2000:], bridge_log[-2000:])
         raise SystemExit("probe gave no result")
     r = json.loads(lines[0][6:])
     summary = json.loads(log.split("[sim] summary ")[1].splitlines()[0])

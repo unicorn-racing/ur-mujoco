@@ -38,7 +38,7 @@ class Session:
         self.scene = scene or ("track_wall" if any(d.scene == "track_wall" for d in drivers) else "track")
         camera = dict(procs=1) if {"rgb", "depth"} & set(self.sensors) else {}
         # physics on the CPU: a few cars only, and single cars can be put back (reset key)
-        # the camera worker processes must not get Ctrl+C themselves: they start while it is ignored
+        # the camera worker processes must not get Ctrl+C themselves: they start while it is ignored (on Windows they do it themselves, see sensors.py)
         main = threading.current_thread() is threading.main_thread()
         before = signal.signal(signal.SIGINT, signal.SIG_IGN) if main else None
         self.env = core.Env(assets, n, physics="cpu", sensors=self.sensors, renderer="egl", res=res, scene=self.scene, noise=noise,
@@ -251,11 +251,11 @@ class Session:
             human.control(message)
         return None
 
-    def run(self, host, port=None, extra_pages=None, mode="live"):
-        """Serve the page and step in real time until Ctrl+C."""
+    def serve(self, host, port, extra_pages, mode, no_browser, **config):
+        """Start the page and its websocket in background threads. Returns the function that stops them."""
         http_port, ws_port = common.free_ports(host, 2, port)
         env = self.env
-        config = dict(mode=mode, ws_port=ws_port, dt=self.dt, names=self.names, truth=[d.truth for d in self.drivers], sensors=[list(d.sensors) for d in self.drivers], race=self.K > 1)
+        config = dict(mode=mode, ws_port=ws_port, dt=self.dt * getattr(self, "every", 1), names=self.names, truth=[d.truth for d in self.drivers], sensors=[list(d.sensors) for d in self.drivers], race=self.K > 1, **config)
         pages = {"/config.json": json.dumps(config).encode(),
                  "/scene.bin": lambda: common.scene_bytes(str(env.folder), str(env.track), self.scene),
                  "/deck.png": lambda: (env.track / "deck_tex.png").read_bytes(), **(extra_pages or {})}
@@ -264,6 +264,18 @@ class Session:
         sockets = serve(self._client, host, ws_port, compression=None)
         threading.Thread(target=sockets.serve_forever, daemon=True).start()
         print(f"open {common.url(host, http_port)}   (websocket port {ws_port}, Ctrl+C to stop)", flush=True)
+        common.show(host, http_port, no_browser)
+        return lambda: (sockets.shutdown(), http.shutdown())
+
+    def publish(self, frame, number):
+        frame["n"] = number
+        with self.new_frame:
+            self.latest = (number, json.dumps(frame))
+            self.new_frame.notify_all()
+
+    def run(self, host, port=None, extra_pages=None, mode="live", no_browser=True):
+        """Serve the page and step in real time until Ctrl+C."""
+        stop = self.serve(host, port, extra_pages, mode, no_browser)
         next_time, number, spent = time.perf_counter(), 0, self.dt
         try:
             while not self.stopped:
@@ -283,10 +295,7 @@ class Session:
                     frame = self.frame()
                 frame["rtf"] = round(min(1.0, self.dt / max(spent, 1e-6)), 2)
                 number += 1
-                frame["n"] = number
-                with self.new_frame:
-                    self.latest = (number, json.dumps(frame))
-                    self.new_frame.notify_all()
+                self.publish(frame, number)
                 next_time += self.dt
                 wait = next_time - time.perf_counter()
                 if wait > 0:
@@ -298,6 +307,36 @@ class Session:
             pass
         finally:
             self.set_recording(False)
-            sockets.shutdown()
-            http.shutdown()
-            env.close()
+            stop()
+            self.env.close()
+
+
+class Watch(Session):
+    """Shows an Env that another program steps (racing.ros.sim): the page can only look. Call update() after every step."""
+
+    def __init__(self, env, names, scene, host="127.0.0.1", port=None, no_browser=True, hz=33):
+        self.env, self.names, self.scene, self.n, self.K, self.dt = env, names, scene, len(names), len(names), env.dt
+        self.drivers = [core.Driver() for _ in names]            # only for what the page shows about them
+        self.commands, self.clients, self.latest, self.new_frame = [], 0, None, threading.Condition()
+        self.record, self.message, self.number = None, "", 0
+        self.every = max(1, round(1 / (hz * env.dt)))
+        self.obs, self.cmd, self.k, self.fresh = {}, torch.zeros(self.n, 2), 0, [False] * self.n
+        self.laps = [dict(line=core.ROLL, start=None, times=[], clean=[], dirty=False, exits=0, hits=0, touching=False, before=env.out["progress"][i].item()) for i in range(self.n)]
+        self.stop = self.serve(host, port, None, "live", no_browser, watch=True)
+
+    def wait(self, seconds):
+        """Until a page is open, so that the start can be seen."""
+        end = time.time() + seconds
+        while not self.clients and time.time() < end:
+            time.sleep(0.05)
+
+    def update(self, obs, cmd, done):
+        self.obs, self.cmd, self.k = obs, cmd, self.k + 1
+        done = done.cpu().numpy()
+        self.fresh = [bool(a or b > 0) for a, b in zip(self.fresh, done)]
+        self._count_laps(done)
+        self.commands.clear()
+        if self.clients and self.k % self.every == 0:
+            self.number += 1
+            self.publish(dict(self.frame(), rtf=1.0), self.number)
+            self.fresh = [False] * self.n

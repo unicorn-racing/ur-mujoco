@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 from racing.learn import common, default_scene, sensor_parts
-from env import Env
+from env import Env, fast_physics
 from racing.learn.multi_track import make_world
 from racing.learn.randomize import Randomized, Ranges, noise_dict
 
@@ -29,7 +29,7 @@ def train_robust(assets, cfg, out, tracks=24, noise=2.0, ranges=None, checkpoint
     world = make_world(work or out / "tracks", TRAIN_SEEDS[:tracks])
 
     def make_env(assets, cfg, cars, **kw):                    # replaces common.make_env, which common.train calls
-        env = Env(assets, cars, physics="warp", sensors=(cfg.sensor,), renderer=cfg.renderer, scene=cfg.scene, noise=noise_dict(noise),
+        env = Env(assets, cars, physics=fast_physics(), sensors=(cfg.sensor,), renderer=cfg.renderer, scene=cfg.scene, noise=noise_dict(noise),
                   seed=cfg.seed, track=world, **kw)
         env = Randomized(env, ranges or Ranges(), seed=cfg.seed)
         env.vmax = cfg.top_speed

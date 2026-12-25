@@ -24,9 +24,10 @@ def main():
     a.add_argument("--no-noise", action="store_true")
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int)
+    a.add_argument("--no-browser", action="store_true", help="do not open the page (it opens by itself on Windows)")
     a = a.parse_args()
     session = Session(a.assets, [core.load(d) for d in a.drivers], a.drivers, race=a.race, track=a.track, scene="track_wall" if a.walls else None, noise=not a.no_noise, friction=a.friction)
-    session.run(a.host, a.port)
+    session.run(a.host, a.port, no_browser=a.no_browser)
 
 
 if __name__ == "__main__":

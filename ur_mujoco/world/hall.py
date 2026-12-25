@@ -38,7 +38,7 @@ class Hall:
                 f"no hall files at {d}. Download them once: ur-mujoco fetch-hall {name}  (or make them from sim-assets: "
                 f"pip install usd-core && python tools/convert_hall.py <sim-assets folder> --hall {name}; "
                 "UR_MUJOCO_ASSETS sets the folder)")
-        with open(f) as fh:
+        with open(f, encoding="utf-8") as fh:
             meta = json.load(fh)
         return cls(name=name, path=os.path.abspath(d), meta=meta, transform=tuple(float(v) for v in transform))
 

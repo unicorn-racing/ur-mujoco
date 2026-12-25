@@ -146,7 +146,9 @@ python -m racing.compare assets "racing.safety:Safe?driver=follow_gap"          
 ```
 
 - Needs docker and an image with ROS 2 Jazzy, `ackermann_msgs` and CycloneDDS.
+- On Windows use `python -m racing.ros.windows demo assets` and `... stack assets FLAT` instead: see [INSTALL](../INSTALL.md#ros-2-on-windows).
 - Publishes `/scan` (33 Hz), `/imu/data` and `/vesc/odom` (100 Hz), and listens to `/vesc/ackermann_cmd`.
+- `python -m racing.ros.sim assets --view` also shows the cars in the browser.
 - The car stops when no command comes for 0.25 s.
 - The safety stop looks ahead with the 2D LiDAR and stops 12–16 cm before a wall at 1–4 m/s. On the default track it also brakes 3–8 times per km for no
   reason. It does not protect reversing.

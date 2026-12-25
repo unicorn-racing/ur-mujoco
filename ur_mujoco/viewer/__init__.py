@@ -23,6 +23,7 @@ import json
 import mimetypes
 import os
 import threading
+import time
 
 import numpy as np
 
@@ -227,6 +228,7 @@ class Viewer:
             self.port = server.sockets[0].getsockname()[1]
             self._ready.set()
             last, last_img = None, None
+            due = time.perf_counter()
             while not self._stop.is_set():
                 st = self._state
                 if st is not None and st is not last and clients:
@@ -236,7 +238,9 @@ class Viewer:
                 if img is not None and img is not last_img and clients:
                     broadcast(clients, _jpeg(img[1]))       # binary frame: the agent's camera image
                     last_img = img
+                # wait until the next due time, not for a fixed time: asyncio's clock has 16 ms steps on Windows before Python 3.13
+                due = max(due + 1.0 / self.rate_hz, time.perf_counter() - 0.1)
                 try:
-                    await asyncio.wait_for(self._stop.wait(), 1.0 / self.rate_hz)
+                    await asyncio.wait_for(self._stop.wait(), max(due - time.perf_counter(), 1e-3))
                 except asyncio.TimeoutError:
                     pass

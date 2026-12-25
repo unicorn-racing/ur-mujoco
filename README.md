@@ -18,7 +18,7 @@
 <!-- ur-header:end -->
 
 **In development.** A light version of [sim-isaac](https://github.com/unicorn-racing/sim-isaac): the same car model
-and sensors on any computer (CPU, Linux and macOS), with the interface of f1tenth_gym. Plain Python: no ROS.
+and sensors on any computer (CPU; Linux, macOS and Windows), with the interface of f1tenth_gym. Plain Python: no ROS.
 
 <p align="center"><img src="docs/viewer_lap.gif" width="640" alt="a car laps the duct oval in the viewer; inset shows the front camera the agent sees"></p>
 
@@ -47,6 +47,16 @@ git clone https://github.com/unicorn-racing/ur-mujoco.git && cd ur-mujoco
 pip install -e ".[test,viz]"   # numpy, pyyaml, mujoco, pillow, scipy (+ pytest, matplotlib)
 pytest                         # about 10 s
 python examples/pure_pursuit.py --track hall_oval_v1 --speed 3.5 --gif lap.gif
+```
+
+**Windows** (native, no WSL): double-click `install_windows.bat`. It sets up both simulators and finds out by itself whether there is an NVIDIA card.
+By hand: the same commands in PowerShell, best in a virtual environment. Nothing to compile, rendering uses the normal
+graphics driver. Do not set `MUJOCO_GL`. [`srx8/`](srx8/INSTALL.md#windows-native-no-wsl) also needs the Microsoft C++ compiler.
+
+```powershell
+py -3.12 -m venv $HOME\venvs\ur-mujoco; & $HOME\venvs\ur-mujoco\Scripts\Activate.ps1
+pip install -e ".[test,viz,view]"
+ur-mujoco view          # opens the browser by itself (--no-browser: not); runs until Ctrl+C
 ```
 
 ## Drive
@@ -125,7 +135,7 @@ obs, *_ = env.reset()
 obs["images"][0]                                             # (480, 640, 3) uint8
 ```
 
-- Rendering needs OpenGL from any GPU vendor (or none). macOS and a Linux desktop work as they are. On Linux without a display set `MUJOCO_GL=egl`
+- Rendering needs OpenGL from any GPU vendor (or none). macOS, Windows and a Linux desktop work as they are. On Linux without a display set `MUJOCO_GL=egl`
   before importing ur_mujoco: EGL works with NVIDIA and with Mesa drivers (AMD, Intel). `MUJOCO_GL=osmesa` renders on the
   CPU without a GPU but needs the OSMesa library (`sudo apt install libosmesa6`; not tested here).
 - The camera works on any track; the hall is optional. The lidar sees the hall too (walls, curtains, objects).

@@ -16,7 +16,9 @@ import torch
 import torch.nn as nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from env import Env  # noqa: E402
+from env import Env, fast_physics  # noqa: E402
+
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 @dataclass
@@ -69,7 +71,7 @@ def proprio(obs, env):
 
 
 def make_env(assets, cfg, cars, **kw):
-    env = Env(assets, cars, physics="warp", sensors=(cfg.sensor,), renderer=cfg.renderer, scene=cfg.scene, noise=True, seed=cfg.seed, **kw)
+    env = Env(assets, cars, physics=fast_physics(), sensors=(cfg.sensor,), renderer=cfg.renderer, scene=cfg.scene, noise=True, seed=cfg.seed, **kw)
     env.vmax = cfg.top_speed
     return env
 
@@ -173,8 +175,8 @@ def evaluate(assets, cfg, policy, observe, cars=64, seconds=90.0):
                 speed=float((points * line.ds).sum() / driven.sum()), seconds=seconds, cars=cars)
 
 
-def load(path, encoder, device="cuda"):
-    c = torch.load(path, weights_only=True)
+def load(path, encoder, device=DEVICE):
+    c = torch.load(path, map_location=device, weights_only=True)
     policy = Policy(encoder, c["shape"]).to(device)
     policy.load_state_dict(c["policy"])
     return policy, Config(**c["config"])

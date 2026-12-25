@@ -97,7 +97,7 @@ class Collector:
         self.env.close()
 
 
-def fit(data, encoder, seed=0, steps=2000, batch=256, lr=1e-3, device="cuda", all_numbers=False):
+def fit(data, encoder, seed=0, steps=2000, batch=256, lr=1e-3, device=common.DEVICE, all_numbers=False):
     """Train a new student from scratch on data = (picture, numbers, target)."""
     torch.manual_seed(seed)
     X, P, A = (v.to(device) for v in data)
@@ -142,7 +142,7 @@ def dagger(assets, cfg, teacher, samples, rounds=5, cars=32, steps=2000, track=N
     return student, data
 
 
-def from_log(paths, cfg, observe, max_delta, device="cuda"):
+def from_log(paths, cfg, observe, max_delta, device=common.DEVICE):
     """(picture, numbers, target) from recorded drives."""
     X, P, A = [], [], []
     clipped = total = 0
@@ -250,7 +250,7 @@ def main():
                 print("RESULT", json.dumps(r), flush=True)
                 (a.out / f"imitate_{a.sensor}.json").write_text(json.dumps(dict(teacher=teacher, rows=rows), indent=1))
     text = table(rows)
-    (a.out / f"imitate_{a.sensor}.md").write_text(text + "\n")
+    (a.out / f"imitate_{a.sensor}.md").write_text(text + "\n", encoding="utf-8")
     print(text)
 
 

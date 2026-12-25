@@ -8,7 +8,7 @@ The same car runs on the CPU (MuJoCo C) and on the GPU (MuJoCo Warp). After 4 s 
 > **Not checked against a real car yet.** Tyres and suspension are provisional values. Do not carry lap times or settings over to a real car.
 
 ```bash
-cd srx8 && pip install -r requirements.txt               # Python 3.12, g++. More: INSTALL.md
+cd srx8 && pip install -r requirements.txt               # Python 3.12, C++ compiler. More: INSTALL.md
 python -m racing.compare assets onboard follow_gap       # table of driving algorithms
 python -m racing.viewer.drive assets                     # drive it yourself in the browser
 ```

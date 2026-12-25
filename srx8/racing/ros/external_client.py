@@ -6,6 +6,7 @@ import math
 import socket
 import struct
 import sys
+import time
 
 sim = ("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 47900)
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -14,8 +15,10 @@ started, silent = False, 0
 while silent < (5 if started else 60):                       # stop when the simulator is gone
     try:
         data = sock.recv(65536)
-    except (socket.timeout, ConnectionError):
+    except (socket.timeout, ConnectionError) as error:
         silent += 1
+        if isinstance(error, ConnectionError):               # Windows reports at once that nobody listens yet
+            time.sleep(1)
         sock.sendto(struct.pack("<4sIIff", b"URC1", 0xFFFFFFFF, 0, 0, 0), sim)     # hello
         continue
     started, silent = True, 0
