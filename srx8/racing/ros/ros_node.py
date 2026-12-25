@@ -1,4 +1,4 @@
-"""ROS 2 side of the bridge (rclpy, runs in docker, on Windows with native.py): packets from sim.py <-> topics.
+"""ROS 2 side of the bridge (rclpy, runs in docker): packets from sim.py <-> topics.
 
     python3 ros_node.py [--port 47831] [--scan-topic /scan] [--no-odom-tf] [--host ADDRESS]
 
